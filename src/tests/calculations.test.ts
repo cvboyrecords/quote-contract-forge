@@ -7,9 +7,15 @@ import { buildMilestoneSchedule, evaluateScopeChange } from "../domain/extension
 import { buildDocumentView } from "../domain/presenter";
 import { renderDocumentText } from "../domain/renderer";
 import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow";
+import {
+  applyRateCardToDocument,
+  buildWebhookPayload,
+  computeValidUntilDate,
+  RATE_CARD_PACKAGES,
+} from "../domain/commercial";
 import { getDirection } from "../i18n/locales";
 
-describe("DealForge domain calculations, extensions, presenter, renderer, workflow, and locales", () => {
+describe("DealForge domain calculations, extensions, presenter, renderer, workflow, commercial, and locales", () => {
   it("calculates percentage discount and VAT in EUR", () => {
     const summary = calculatePricing(
       {
@@ -213,6 +219,53 @@ describe("DealForge domain calculations, extensions, presenter, renderer, workfl
     assert.equal(addendum.additionalAmountFormatted, "120.00 €");
     assert.equal(addendum.extraDays, 1);
     assert.equal(addendum.requiresApproval, true);
+  });
+
+  it("applies rate card package, computes validity date, and builds webhook payload", () => {
+    assert.equal(computeValidUntilDate("2026-11-28", 14), "2026-12-12");
+
+    const baseDoc = {
+      locale: "pt" as const,
+      currency: "EUR" as const,
+      kind: "quote" as const,
+      provider: {
+        name: "Studio",
+        taxId: "TX-1",
+        address: "Addr 1",
+        contact: "cvboypro@gmail.com",
+      },
+      client: {
+        name: "Enterprise Client",
+        taxId: "CL-1",
+        address: "Addr 2",
+        contact: "ops@client.example",
+      },
+      meta: {
+        number: "DF-100",
+        issueDate: "2026-11-28",
+        validUntil: "2026-11-28",
+      },
+      items: [{ id: "1", description: "Initial", quantity: 1, unitPrice: 100 }],
+      discount: { mode: "none" as const, value: 0 },
+      taxRatePercent: 0,
+      notes: "",
+      contract: {
+        serviceScope: "",
+        deliverables: "",
+        paymentTerms: "30 / 40 / 30",
+        clauses: "",
+      },
+    };
+
+    const pkg = RATE_CARD_PACKAGES[0];
+    const updated = applyRateCardToDocument(baseDoc, pkg, 1500);
+    assert.equal(updated.items[0].unitPrice, 1500);
+    assert.equal(updated.meta.validUntil, "2026-12-12");
+    assert.ok(updated.contract.serviceScope.length > 0);
+
+    const payload = buildWebhookPayload(updated, "approved");
+    assert.equal(payload.status, "approved");
+    assert.equal(payload.totals.total, 1500);
   });
 
   it("returns RTL only for Arabic and LTR for all other 6 locales", () => {
