@@ -496,7 +496,11 @@ export function DealForgeWorkspace() {
         issueDate,
         validUntil,
       },
-      items,
+      items: items.filter(
+        (it) =>
+          it.description.trim().length > 0 ||
+          (Number.isFinite(it.unitPrice) && it.unitPrice > 0)
+      ),
       discount: {
         mode: discountMode,
         value: discountValue,
