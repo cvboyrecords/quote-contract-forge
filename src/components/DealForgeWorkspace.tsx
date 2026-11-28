@@ -7,11 +7,11 @@ import type {
   DocumentKind,
   LineItem,
   LocaleCode,
-} from "../domain/types.ts";
-import { LOCALE_LIST } from "../i18n/locales.ts";
-import { buildDocumentView } from "../domain/presenter.ts";
-import { renderDocumentText } from "../domain/renderer.ts";
-import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow.ts";
+} from "../domain/types";
+import { LOCALE_LIST } from "../i18n/locales";
+import { buildDocumentView } from "../domain/presenter";
+import { renderDocumentText } from "../domain/renderer";
+import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow";
 
 const INITIAL_ITEMS: LineItem[] = [
   { id: "item-1", description: "", quantity: 1, unitPrice: 0 },

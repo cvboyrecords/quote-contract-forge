@@ -1,6 +1,6 @@
-import { formatMoney } from "./currencies.ts";
-import type { ForgeDocumentInput } from "./document.ts";
-import { evaluateScopeChange } from "./extensions.ts";
+import { formatMoney } from "./currencies";
+import type { ForgeDocumentInput } from "./document";
+import { evaluateScopeChange } from "./extensions";
 
 export interface ScopeAddendumRequest {
   title: string;

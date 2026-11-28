@@ -1,5 +1,5 @@
-import { buildDocumentView, type DocumentViewModel } from "./presenter.ts";
-import type { ForgeDocumentInput } from "./document.ts";
+import { buildDocumentView, type DocumentViewModel } from "./presenter";
+import type { ForgeDocumentInput } from "./document";
 
 export interface RenderedDocument {
   title: string;

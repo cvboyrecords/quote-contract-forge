@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { calculatePricing } from "../domain/calculations.ts";
-import { formatMoney } from "../domain/currencies.ts";
-import { buildDocumentSnapshot } from "../domain/document.ts";
-import { buildMilestoneSchedule, evaluateScopeChange } from "../domain/extensions.ts";
-import { buildDocumentView } from "../domain/presenter.ts";
-import { renderDocumentText } from "../domain/renderer.ts";
-import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow.ts";
-import { getDirection } from "../i18n/locales.ts";
+import { calculatePricing } from "../domain/calculations";
+import { formatMoney } from "../domain/currencies";
+import { buildDocumentSnapshot } from "../domain/document";
+import { buildMilestoneSchedule, evaluateScopeChange } from "../domain/extensions";
+import { buildDocumentView } from "../domain/presenter";
+import { renderDocumentText } from "../domain/renderer";
+import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow";
+import { getDirection } from "../i18n/locales";
 
 describe("DealForge domain calculations, extensions, presenter, renderer, workflow, and locales", () => {
   it("calculates percentage discount and VAT in EUR", () => {

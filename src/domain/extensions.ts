@@ -1,5 +1,5 @@
-import { CURRENCIES, roundMoney } from "./currencies.ts";
-import type { CurrencyCode } from "./types.ts";
+import { CURRENCIES, roundMoney } from "./currencies";
+import type { CurrencyCode } from "./types";
 
 export type ExtensionModuleId =
   | "scope-shield"

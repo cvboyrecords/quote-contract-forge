@@ -1,5 +1,5 @@
-import { CURRENCIES, roundMoney } from "./currencies.ts";
-import type { CurrencyCode, PricingInput, PricingSummary } from "./types.ts";
+import { CURRENCIES, roundMoney } from "./currencies";
+import type { CurrencyCode, PricingInput, PricingSummary } from "./types";
 
 export function calculatePricing(
   input: PricingInput,

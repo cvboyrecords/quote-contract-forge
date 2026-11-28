@@ -1,8 +1,8 @@
-import { DICTIONARIES, type Dictionary } from "../i18n/dictionaries.ts";
-import { getDirection, LOCALES, type TextDirection } from "../i18n/locales.ts";
-import { formatMoney } from "./currencies.ts";
-import { buildDocumentSnapshot, type ForgeDocumentInput, type ForgeDocumentOutput } from "./document.ts";
-import type { LocaleCode } from "./types.ts";
+import { DICTIONARIES, type Dictionary } from "../i18n/dictionaries";
+import { getDirection, LOCALES, type TextDirection } from "../i18n/locales";
+import { formatMoney } from "./currencies";
+import { buildDocumentSnapshot, type ForgeDocumentInput, type ForgeDocumentOutput } from "./document";
+import type { LocaleCode } from "./types";
 
 export interface DocumentLineSummary {
   id: string;

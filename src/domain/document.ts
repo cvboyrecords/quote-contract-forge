@@ -1,6 +1,6 @@
-import { calculatePricing } from "./calculations.ts";
-import { CURRENCIES, formatMoney } from "./currencies.ts";
-import { buildMilestoneSchedule, type MilestoneSlice } from "./extensions.ts";
+import { calculatePricing } from "./calculations";
+import { CURRENCIES, formatMoney } from "./currencies";
+import { buildMilestoneSchedule, type MilestoneSlice } from "./extensions";
 import type {
   CurrencyCode,
   DiscountConfig,
@@ -8,7 +8,7 @@ import type {
   LineItem,
   LocaleCode,
   PricingSummary,
-} from "./types.ts";
+} from "./types";
 
 export interface PartyInfo {
   name: string;
