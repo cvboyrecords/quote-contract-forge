@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type {
   CurrencyCode,
   DiscountMode,
@@ -8,10 +8,13 @@ import type {
   LineItem,
   LocaleCode,
 } from "../domain/types";
+import { formatMoney } from "../domain/currencies";
 import { LOCALE_LIST } from "../i18n/locales";
 import { buildDocumentView } from "../domain/presenter";
 import { renderDocumentText } from "../domain/renderer";
 import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow";
+
+const STORAGE_KEY = "dealforge_draft_v1";
 
 const INITIAL_ITEMS: LineItem[] = [
   { id: "item-1", description: "", quantity: 1, unitPrice: 0 },
@@ -51,6 +54,118 @@ export function DealForgeWorkspace() {
   const [addendumHours, setAddendumHours] = useState<number>(0);
   const [addendumRate, setAddendumRate] = useState<number>(0);
   const [addendumDays, setAddendumDays] = useState<number>(0);
+
+  const [copied, setCopied] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved.locale) setLocale(saved.locale);
+        if (saved.currency) setCurrency(saved.currency);
+        if (saved.kind) setKind(saved.kind);
+        if (typeof saved.providerName === "string") setProviderName(saved.providerName);
+        if (typeof saved.providerTaxId === "string") setProviderTaxId(saved.providerTaxId);
+        if (typeof saved.providerAddress === "string") setProviderAddress(saved.providerAddress);
+        if (typeof saved.providerContact === "string") setProviderContact(saved.providerContact);
+        if (typeof saved.clientName === "string") setClientName(saved.clientName);
+        if (typeof saved.clientTaxId === "string") setClientTaxId(saved.clientTaxId);
+        if (typeof saved.clientAddress === "string") setClientAddress(saved.clientAddress);
+        if (typeof saved.clientContact === "string") setClientContact(saved.clientContact);
+        if (typeof saved.docNumber === "string") setDocNumber(saved.docNumber);
+        if (typeof saved.issueDate === "string") setIssueDate(saved.issueDate);
+        if (typeof saved.validUntil === "string") setValidUntil(saved.validUntil);
+        if (Array.isArray(saved.items) && saved.items.length > 0) setItems(saved.items);
+        if (saved.discountMode) setDiscountMode(saved.discountMode);
+        if (typeof saved.discountValue === "number") setDiscountValue(saved.discountValue);
+        if (typeof saved.taxRatePercent === "number") setTaxRatePercent(saved.taxRatePercent);
+        if (typeof saved.notes === "string") setNotes(saved.notes);
+        if (typeof saved.serviceScope === "string") setServiceScope(saved.serviceScope);
+        if (typeof saved.deliverables === "string") setDeliverables(saved.deliverables);
+        if (typeof saved.paymentTerms === "string") setPaymentTerms(saved.paymentTerms);
+        if (typeof saved.clauses === "string") setClauses(saved.clauses);
+        if (typeof saved.addendumTitle === "string") setAddendumTitle(saved.addendumTitle);
+        if (typeof saved.addendumHours === "number") setAddendumHours(saved.addendumHours);
+        if (typeof saved.addendumRate === "number") setAddendumRate(saved.addendumRate);
+        if (typeof saved.addendumDays === "number") setAddendumDays(saved.addendumDays);
+      }
+    } catch {
+      // Ignora erro de armazenamento privado
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          locale,
+          currency,
+          kind,
+          providerName,
+          providerTaxId,
+          providerAddress,
+          providerContact,
+          clientName,
+          clientTaxId,
+          clientAddress,
+          clientContact,
+          docNumber,
+          issueDate,
+          validUntil,
+          items,
+          discountMode,
+          discountValue,
+          taxRatePercent,
+          notes,
+          serviceScope,
+          deliverables,
+          paymentTerms,
+          clauses,
+          addendumTitle,
+          addendumHours,
+          addendumRate,
+          addendumDays,
+        })
+      );
+    } catch {
+      // Ignora quota excedida
+    }
+  }, [
+    hydrated,
+    locale,
+    currency,
+    kind,
+    providerName,
+    providerTaxId,
+    providerAddress,
+    providerContact,
+    clientName,
+    clientTaxId,
+    clientAddress,
+    clientContact,
+    docNumber,
+    issueDate,
+    validUntil,
+    items,
+    discountMode,
+    discountValue,
+    taxRatePercent,
+    notes,
+    serviceScope,
+    deliverables,
+    paymentTerms,
+    clauses,
+    addendumTitle,
+    addendumHours,
+    addendumRate,
+    addendumDays,
+  ]);
 
   const docInput = useMemo(
     () => ({
@@ -168,6 +283,16 @@ export function DealForgeWorkspace() {
     setClauses(converted.contract.clauses);
   }
 
+  async function handleCopyText() {
+    try {
+      await navigator.clipboard.writeText(rendered.plainText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   function handleReset() {
     setProviderName("");
     setProviderTaxId("");
@@ -189,6 +314,11 @@ export function DealForgeWorkspace() {
     setAddendumHours(0);
     setAddendumRate(0);
     setAddendumDays(0);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignora erro de armazenamento
+    }
   }
 
   return (
@@ -256,6 +386,14 @@ export function DealForgeWorkspace() {
               {d.contractOption}
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={handleCopyText}
+            style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontWeight: 600 }}
+          >
+            {copied ? "Copiado" : "Copiar Texto"}
+          </button>
 
           <button
             type="button"
@@ -399,13 +537,43 @@ export function DealForgeWorkspace() {
             color: "#0f172a",
             padding: 20,
             borderRadius: 12,
-            whiteSpace: "pre-wrap",
-            fontFamily: "monospace",
-            fontSize: 13,
-            lineHeight: 1.5,
+            display: "grid",
+            gap: 14,
           }}
         >
-          {rendered.plainText}
+          <pre
+            style={{
+              margin: 0,
+              whiteSpace: "pre-wrap",
+              fontFamily: "monospace",
+              fontSize: 13,
+              lineHeight: 1.5,
+            }}
+          >
+            {rendered.plainText}
+          </pre>
+
+          <div style={{ borderTop: "1px solid #cbd5e1", paddingTop: 12 }}>
+            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
+              Marcos ({d.paymentTermsLabel}) — Total: {view.snapshot.formatted.total}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
+              {view.snapshot.milestones.map((m) => (
+                <div
+                  key={m.label}
+                  style={{
+                    background: "#e2e8f0",
+                    padding: 8,
+                    borderRadius: 8,
+                    fontSize: 12,
+                  }}
+                >
+                  <div>{m.label} ({m.percentage}%)</div>
+                  <strong>{formatMoney(m.amount, currency)}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
         </section>
       </div>
     </div>
