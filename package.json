@@ -1,0 +1,9 @@
+{
+  "name": "quote-contract-forge",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --experimental-strip-types src/tests/calculations.test.ts"
+  }
+}

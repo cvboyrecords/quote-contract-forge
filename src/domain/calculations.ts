@@ -1,5 +1,5 @@
-import { CURRENCIES, roundMoney } from "./currencies";
-import type { CurrencyCode, PricingInput, PricingSummary } from "./types";
+import { CURRENCIES, roundMoney } from "./currencies.ts";
+import type { CurrencyCode, PricingInput, PricingSummary } from "./types.ts";
 
 export function calculatePricing(
   input: PricingInput,
@@ -16,9 +16,10 @@ export function calculatePricing(
   const subtotal = roundMoney(rawSubtotal, decimals);
 
   let rawDiscount = 0;
-  const discountValue = Number.isFinite(input.discount.value) && input.discount.value > 0
-    ? input.discount.value
-    : 0;
+  const discountValue =
+    Number.isFinite(input.discount.value) && input.discount.value > 0
+      ? input.discount.value
+      : 0;
 
   if (input.discount.mode === "percentage") {
     const clampedPct = Math.min(100, discountValue);
@@ -30,9 +31,10 @@ export function calculatePricing(
   const discountAmount = roundMoney(rawDiscount, decimals);
   const taxableAmount = roundMoney(Math.max(0, subtotal - discountAmount), decimals);
 
-  const safeTaxRate = Number.isFinite(input.taxRatePercent) && input.taxRatePercent > 0
-    ? input.taxRatePercent
-    : 0;
+  const safeTaxRate =
+    Number.isFinite(input.taxRatePercent) && input.taxRatePercent > 0
+      ? input.taxRatePercent
+      : 0;
 
   const taxAmount = roundMoney((taxableAmount * safeTaxRate) / 100, decimals);
   const total = roundMoney(taxableAmount + taxAmount, decimals);

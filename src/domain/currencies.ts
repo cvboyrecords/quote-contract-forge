@@ -1,4 +1,4 @@
-import type { CurrencyCode } from "./types";
+import type { CurrencyCode } from "./types.ts";
 
 export interface CurrencyMeta {
   code: CurrencyCode;
