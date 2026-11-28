@@ -46,6 +46,51 @@ const MILESTONE_PRESETS: { id: string; label: string; percentages: number[] }[] 
   { id: "100", label: "100%", percentages: [100] },
 ];
 
+const STATUS_LABELS: Record<DealStatus, string> = {
+  draft: "Rascunho",
+  sent: "Enviado",
+  approved: "Aprovado",
+  invoiced: "Faturado",
+};
+
+function formatMilestonePtLabel(rawLabel: string, index: number): string {
+  const cleaned = rawLabel.replace(/^Milestone\s*\d*/i, "").trim();
+  const base = `Marco ${index + 1}`;
+  return cleaned ? `${base} ${cleaned}` : base;
+}
+
+const inputStyle: React.CSSProperties = {
+  padding: "9px 11px",
+  borderRadius: 8,
+  border: "1px solid #cbd5e1",
+  background: "#ffffff",
+  color: "#0f172a",
+  fontSize: 13,
+  width: "100%",
+  boxSizing: "border-box",
+};
+
+const darkButtonStyle: React.CSSProperties = {
+  padding: "8px 12px",
+  borderRadius: 8,
+  border: "1px solid #475569",
+  background: "#0f172a",
+  color: "#f8fafc",
+  fontSize: 13,
+  cursor: "pointer",
+};
+
+const primaryButtonStyle: React.CSSProperties = {
+  padding: "8px 14px",
+  borderRadius: 8,
+  border: "none",
+  background: "#2563eb",
+  color: "#ffffff",
+  fontSize: 13,
+  fontWeight: 600,
+  cursor: "pointer",
+};
+
 export function DealForgeWorkspace() {
   const [locale, setLocale] = useState<LocaleCode>("pt");
   const [currency, setCurrency] = useState<CurrencyCode>("EUR");
@@ -321,11 +366,11 @@ export function DealForgeWorkspace() {
   );
 
   const shortMessage = useMemo(() => {
-    const statusLabel = dealStatus.toUpperCase();
+    const statusLabel = STATUS_LABELS[dealStatus];
     const baseLine = `${rendered.title} (${docNumber}) [${statusLabel}] — Total: ${view.snapshot.formatted.total}`;
     const hasAddendum = addendumTitle.trim().length > 0 || addendumHours > 0 || addendumDays > 0;
     if (!hasAddendum) return baseLine;
-    return `${baseLine}\nAdenda (${addendumTitle || "Extra"}): +${addendum.additionalAmountFormatted} | +${addendum.extraDays}d`;
+    return `${baseLine}\nAdenda (${addendumTitle || "Pedido extra"}): +${addendum.additionalAmountFormatted} | +${addendum.extraDays}d`;
   }, [rendered.title, docNumber, dealStatus, view.snapshot.formatted.total, addendumTitle, addendumHours, addendumDays, addendum]);
 
   const d = view.dictionary;
@@ -523,32 +568,64 @@ export function DealForgeWorkspace() {
   }
 
   return (
-    <div dir={view.direction} style={{ maxWidth: 1240, margin: "0 auto", padding: 20 }}>
+    <div dir={view.direction} style={{ maxWidth: 1280, margin: "0 auto", padding: 24 }}>
       <header
         className="no-print"
         style={{
           display: "flex",
-          flexWrap: "wrap",
-          gap: 12,
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 20,
-          padding: 16,
-          borderRadius: 12,
+          flexDirection: "column",
+          gap: 16,
+          marginBottom: 24,
+          padding: 20,
+          borderRadius: 14,
           background: "#1e293b",
+          border: "1px solid #334155",
         }}
       >
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>{d.appTitle}</h1>
-          <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: 14 }}>{d.appSubtitle}</p>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+          <div>
+            <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1, color: "#60a5fa", fontWeight: 700 }}>
+              Suite B2B · Multimoeda · 7 Idiomas
+            </div>
+            <h1 style={{ margin: "4px 0 0", fontSize: 26, color: "#f8fafc" }}>{d.appTitle}</h1>
+            <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: 14 }}>{d.appSubtitle}</p>
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            {kind === "quote" && (
+              <button type="button" onClick={handleConvertToContract} style={darkButtonStyle}>
+                Converter em Contrato
+              </button>
+            )}
+            <button type="button" onClick={handleSaveToArchive} style={darkButtonStyle}>
+              Guardar Histórico
+            </button>
+            <button type="button" onClick={handleCopyText} style={darkButtonStyle}>
+              {copied ? "Copiado" : "Copiar Texto"}
+            </button>
+            <button type="button" onClick={() => window.print()} style={primaryButtonStyle}>
+              {d.exportPdf}
+            </button>
+            <button type="button" onClick={handleReset} style={darkButtonStyle}>
+              {d.resetForm}
+            </button>
+          </div>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
+            gap: 10,
+            paddingTop: 14,
+            borderTop: "1px solid #334155",
+          }}
+        >
           <select
             aria-label={d.languageLabel}
             value={locale}
             onChange={(e) => setLocale(e.target.value as LocaleCode)}
-            style={{ padding: 8, borderRadius: 8 }}
+            style={inputStyle}
           >
             {LOCALE_LIST.map((loc) => (
               <option key={loc.code} value={loc.code}>
@@ -561,7 +638,7 @@ export function DealForgeWorkspace() {
             aria-label={d.currencyLabel}
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-            style={{ padding: 8, borderRadius: 8 }}
+            style={inputStyle}
           >
             <option value="EUR">EUR (€)</option>
             <option value="USD">USD ($)</option>
@@ -572,7 +649,7 @@ export function DealForgeWorkspace() {
             aria-label={d.documentTypeLabel}
             value={kind}
             onChange={(e) => setKind(e.target.value as DocumentKind)}
-            style={{ padding: 8, borderRadius: 8 }}
+            style={inputStyle}
           >
             <option value="quote">{d.quoteOption}</option>
             <option value="contract">{d.contractOption}</option>
@@ -582,72 +659,37 @@ export function DealForgeWorkspace() {
             aria-label="Estado comercial"
             value={dealStatus}
             onChange={(e) => setDealStatus(e.target.value as DealStatus)}
-            style={{ padding: 8, borderRadius: 8 }}
+            style={inputStyle}
           >
-            <option value="draft">Rascunho</option>
-            <option value="sent">Enviado</option>
-            <option value="approved">Aprovado</option>
-            <option value="invoiced">Faturado</option>
+            <option value="draft">Estado: Rascunho</option>
+            <option value="sent">Estado: Enviado</option>
+            <option value="approved">Estado: Aprovado</option>
+            <option value="invoiced">Estado: Faturado</option>
           </select>
-
-          {kind === "quote" && (
-            <button
-              type="button"
-              onClick={handleConvertToContract}
-              style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
-            >
-              {d.contractOption}
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleSaveToArchive}
-            style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
-          >
-            Guardar Histórico
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyText}
-            style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontWeight: 600 }}
-          >
-            {copied ? "Copiado" : "Copiar Texto"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => window.print()}
-            style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontWeight: 600 }}
-          >
-            {d.exportPdf}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleReset}
-            style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
-          >
-            {d.resetForm}
-          </button>
         </div>
       </header>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 24, alignItems: "start" }}>
         <section
           className="no-print"
-          style={{ background: "#1e293b", padding: 16, borderRadius: 12, display: "grid", gap: 12 }}
+          style={{
+            background: "#1e293b",
+            padding: 20,
+            borderRadius: 14,
+            border: "1px solid #334155",
+            display: "grid",
+            gap: 14,
+          }}
         >
-          <div style={{ display: "grid", gap: 6 }}>
-            <h2 style={{ margin: 0, fontSize: 16 }}>RateCard (Pacotes Prontos)</h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <div style={{ display: "grid", gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 16, color: "#f8fafc" }}>Catálogo Comercial (Pacotes Prontos)</h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {RATE_CARD_PACKAGES.map((pkg) => (
                 <button
                   key={pkg.id}
                   type="button"
                   onClick={() => handleSelectRateCard(pkg.id)}
-                  style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
+                  style={darkButtonStyle}
                 >
                   {pkg.name} ({formatMoney(pkg.basePrice, currency)} · {pkg.estimatedDays}d)
                 </button>
@@ -655,214 +697,211 @@ export function DealForgeWorkspace() {
             </div>
           </div>
 
-          <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.providerSection}</h2>
-          <input placeholder={d.nameLabel} value={providerName} onChange={(e) => setProviderName(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-          <input placeholder={d.taxIdLabel} value={providerTaxId} onChange={(e) => setProviderTaxId(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-          <input placeholder={d.addressLabel} value={providerAddress} onChange={(e) => setProviderAddress(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-          <input placeholder={d.contactLabel} value={providerContact} onChange={(e) => setProviderContact(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-
-          <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.clientSection}</h2>
-          <input placeholder={d.nameLabel} value={clientName} onChange={(e) => setClientName(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-          <input placeholder={d.taxIdLabel} value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-          <input placeholder={d.addressLabel} value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-          <input placeholder={d.contactLabel} value={clientContact} onChange={(e) => setClientContact(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-
-          <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.documentMetaSection}</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-            <input placeholder={d.documentNumberLabel} value={docNumber} onChange={(e) => setDocNumber(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-            <input type="date" aria-label={d.issueDateLabel} value={issueDate} onChange={(e) => setIssueDate(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-            <input type="date" aria-label={d.validUntilLabel} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 16, color: "#f8fafc" }}>{d.providerSection}</h2>
+            <input placeholder={d.nameLabel} value={providerName} onChange={(e) => setProviderName(e.target.value)} style={inputStyle} />
+            <input placeholder={d.taxIdLabel} value={providerTaxId} onChange={(e) => setProviderTaxId(e.target.value)} style={inputStyle} />
+            <input placeholder={d.addressLabel} value={providerAddress} onChange={(e) => setProviderAddress(e.target.value)} style={inputStyle} />
+            <input placeholder={d.contactLabel} value={providerContact} onChange={(e) => setProviderContact(e.target.value)} style={inputStyle} />
           </div>
 
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12, color: "#cbd5e1" }}>Validade rápida:</span>
-            {[7, 14, 30].map((days) => (
-              <button
-                key={days}
-                type="button"
-                onClick={() => handleAutoValidity(days)}
-                style={{
-                  padding: "4px 8px",
-                  borderRadius: 6,
-                  cursor: "pointer",
-                  fontSize: 12,
-                  fontWeight: validDays === days ? 700 : 400,
-                }}
-              >
-                +{days}d
-              </button>
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 16, color: "#f8fafc" }}>{d.clientSection}</h2>
+            <input placeholder={d.nameLabel} value={clientName} onChange={(e) => setClientName(e.target.value)} style={inputStyle} />
+            <input placeholder={d.taxIdLabel} value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} style={inputStyle} />
+            <input placeholder={d.addressLabel} value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} style={inputStyle} />
+            <input placeholder={d.contactLabel} value={clientContact} onChange={(e) => setClientContact(e.target.value)} style={inputStyle} />
+          </div>
+
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 16, color: "#f8fafc" }}>{d.documentMetaSection}</h2>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+              <input placeholder={d.documentNumberLabel} value={docNumber} onChange={(e) => setDocNumber(e.target.value)} style={inputStyle} />
+              <input type="date" aria-label={d.issueDateLabel} value={issueDate} onChange={(e) => setIssueDate(e.target.value)} style={inputStyle} />
+              <input type="date" aria-label={d.validUntilLabel} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} style={inputStyle} />
+            </div>
+
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <span style={{ fontSize: 12, color: "#cbd5e1" }}>Validade rápida:</span>
+              {[7, 14, 30].map((days) => (
+                <button
+                  key={days}
+                  type="button"
+                  onClick={() => handleAutoValidity(days)}
+                  style={{
+                    ...darkButtonStyle,
+                    padding: "5px 10px",
+                    fontSize: 12,
+                    fontWeight: validDays === days ? 700 : 400,
+                    borderColor: validDays === days ? "#60a5fa" : "#475569",
+                  }}
+                >
+                  +{days}d
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+            <h2 style={{ margin: 0, fontSize: 16, color: "#f8fafc" }}>{d.itemsSection}</h2>
+            {items.map((item) => (
+              <div key={item.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 8 }}>
+                <input
+                  placeholder={d.descriptionLabel}
+                  value={item.description}
+                  onChange={(e) => updateItem(item.id, { description: e.target.value })}
+                  style={inputStyle}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  aria-label={d.quantityLabel}
+                  value={item.quantity}
+                  onChange={(e) => updateItem(item.id, { quantity: Number(e.target.value) })}
+                  style={inputStyle}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  step="any"
+                  aria-label={d.unitPriceLabel}
+                  value={item.unitPrice}
+                  onChange={(e) => updateItem(item.id, { unitPrice: Number(e.target.value) })}
+                  style={inputStyle}
+                />
+                <button type="button" onClick={() => removeItem(item.id)} style={{ ...darkButtonStyle, padding: "0 12px" }}>
+                  x
+                </button>
+              </div>
             ))}
-          </div>
+            <button type="button" onClick={addItemRow} style={darkButtonStyle}>
+              + {d.addItem}
+            </button>
 
-          <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.itemsSection}</h2>
-          {items.map((item) => (
-            <div key={item.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 6 }}>
-              <input
-                placeholder={d.descriptionLabel}
-                value={item.description}
-                onChange={(e) => updateItem(item.id, { description: e.target.value })}
-                style={{ padding: 8, borderRadius: 6 }}
-              />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+              <select value={discountMode} onChange={(e) => setDiscountMode(e.target.value as DiscountMode)} style={inputStyle}>
+                <option value="none">{d.discountNone}</option>
+                <option value="percentage">{d.discountPercent}</option>
+                <option value="fixed">{d.discountFixed}</option>
+              </select>
               <input
                 type="number"
                 min={0}
-                aria-label={d.quantityLabel}
-                value={item.quantity}
-                onChange={(e) => updateItem(item.id, { quantity: Number(e.target.value) })}
-                style={{ padding: 8, borderRadius: 6 }}
+                step="any"
+                aria-label={d.discountLabel}
+                value={discountValue}
+                onChange={(e) => setDiscountValue(Number(e.target.value))}
+                style={inputStyle}
               />
               <input
                 type="number"
                 min={0}
                 step="any"
-                aria-label={d.unitPriceLabel}
-                value={item.unitPrice}
-                onChange={(e) => updateItem(item.id, { unitPrice: Number(e.target.value) })}
-                style={{ padding: 8, borderRadius: 6 }}
+                aria-label={d.taxRateLabel}
+                value={taxRatePercent}
+                onChange={(e) => setTaxRatePercent(Number(e.target.value))}
+                style={inputStyle}
               />
-              <button type="button" onClick={() => removeItem(item.id)} style={{ padding: "0 10px", borderRadius: 6 }}>
-                x
-              </button>
             </div>
-          ))}
-          <button type="button" onClick={addItemRow} style={{ padding: 8, borderRadius: 8, cursor: "pointer" }}>
-            + {d.addItem}
-          </button>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-            <select value={discountMode} onChange={(e) => setDiscountMode(e.target.value as DiscountMode)} style={{ padding: 8, borderRadius: 6 }}>
-              <option value="none">{d.discountNone}</option>
-              <option value="percentage">{d.discountPercent}</option>
-              <option value="fixed">{d.discountFixed}</option>
-            </select>
-            <input
-              type="number"
-              min={0}
-              step="any"
-              aria-label={d.discountLabel}
-              value={discountValue}
-              onChange={(e) => setDiscountValue(Number(e.target.value))}
-              style={{ padding: 8, borderRadius: 6 }}
-            />
-            <input
-              type="number"
-              min={0}
-              step="any"
-              aria-label={d.taxRateLabel}
-              value={taxRatePercent}
-              onChange={(e) => setTaxRatePercent(Number(e.target.value))}
-              style={{ padding: 8, borderRadius: 6 }}
-            />
-          </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 160px", gap: 8, alignItems: "center" }}>
+              <span style={{ fontSize: 13, color: "#cbd5e1" }}>Marcos de pagamento</span>
+              <select
+                aria-label="Marcos de pagamento"
+                value={milestonePresetId}
+                onChange={(e) => {
+                  setMilestonePresetId(e.target.value);
+                  const preset = MILESTONE_PRESETS.find((p) => p.id === e.target.value);
+                  if (preset) setPaymentTerms(preset.label);
+                }}
+                style={inputStyle}
+              >
+                {MILESTONE_PRESETS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
-            <span style={{ fontSize: 13, color: "#cbd5e1" }}>Marcos de pagamento</span>
-            <select
-              aria-label="Marcos de pagamento"
-              value={milestonePresetId}
-              onChange={(e) => {
-                setMilestonePresetId(e.target.value);
-                const preset = MILESTONE_PRESETS.find((p) => p.id === e.target.value);
-                if (preset) setPaymentTerms(preset.label);
-              }}
-              style={{ padding: 8, borderRadius: 6 }}
-            >
-              {MILESTONE_PRESETS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <textarea
-            placeholder={d.notesLabel}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={2}
-            style={{ padding: 8, borderRadius: 6 }}
-          />
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <input
-              placeholder="Aprovado por (nome / cargo)"
-              value={acceptedBy}
-              onChange={(e) => setAcceptedBy(e.target.value)}
-              style={{ padding: 8, borderRadius: 6 }}
+            <textarea
+              placeholder={d.notesLabel}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              style={inputStyle}
             />
-            <input
-              placeholder="Ref. aceite / data"
-              value={acceptanceRef}
-              onChange={(e) => setAcceptanceRef(e.target.value)}
-              style={{ padding: 8, borderRadius: 6 }}
-            />
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <input
+                placeholder="Aprovado por (nome / cargo)"
+                value={acceptedBy}
+                onChange={(e) => setAcceptedBy(e.target.value)}
+                style={inputStyle}
+              />
+              <input
+                placeholder="Ref. aceite / data"
+                value={acceptanceRef}
+                onChange={(e) => setAcceptanceRef(e.target.value)}
+                style={inputStyle}
+              />
+            </div>
           </div>
 
           {kind === "contract" && (
-            <div style={{ display: "grid", gap: 8 }}>
-              <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.contractSection}</h2>
-              <input placeholder={d.serviceScopeLabel} value={serviceScope} onChange={(e) => setServiceScope(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-              <input placeholder={d.deliverablesLabel} value={deliverables} onChange={(e) => setDeliverables(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-              <input placeholder={d.paymentTermsLabel} value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
-              <textarea placeholder={d.clausesLabel} value={clauses} onChange={(e) => setClauses(e.target.value)} rows={3} style={{ padding: 8, borderRadius: 6 }} />
+            <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 16, color: "#f8fafc" }}>{d.contractSection}</h2>
+              <input placeholder={d.serviceScopeLabel} value={serviceScope} onChange={(e) => setServiceScope(e.target.value)} style={inputStyle} />
+              <input placeholder={d.deliverablesLabel} value={deliverables} onChange={(e) => setDeliverables(e.target.value)} style={inputStyle} />
+              <input placeholder={d.paymentTermsLabel} value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} style={inputStyle} />
+              <textarea placeholder={d.clausesLabel} value={clauses} onChange={(e) => setClauses(e.target.value)} rows={3} style={inputStyle} />
             </div>
           )}
 
-          <div style={{ borderTop: "1px solid #334155", paddingTop: 12, display: "grid", gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 15 }}>ScopeShield (Extra Scope)</h3>
-            <input placeholder="Change request" value={addendumTitle} onChange={(e) => setAddendumTitle(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+            <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>ScopeShield (Pedido Extra)</h3>
+            <input placeholder="Descrição do pedido extra" value={addendumTitle} onChange={(e) => setAddendumTitle(e.target.value)} style={inputStyle} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-              <input type="number" min={0} step="any" placeholder="Hours" value={addendumHours} onChange={(e) => setAddendumHours(Number(e.target.value))} style={{ padding: 8, borderRadius: 6 }} />
-              <input type="number" min={0} step="any" placeholder="Rate" value={addendumRate} onChange={(e) => setAddendumRate(Number(e.target.value))} style={{ padding: 8, borderRadius: 6 }} />
-              <input type="number" min={0} placeholder="Days" value={addendumDays} onChange={(e) => setAddendumDays(Number(e.target.value))} style={{ padding: 8, borderRadius: 6 }} />
+              <input type="number" min={0} step="any" placeholder="Horas" value={addendumHours} onChange={(e) => setAddendumHours(Number(e.target.value))} style={inputStyle} />
+              <input type="number" min={0} step="any" placeholder="Valor/hora" value={addendumRate} onChange={(e) => setAddendumRate(Number(e.target.value))} style={inputStyle} />
+              <input type="number" min={0} placeholder="Dias" value={addendumDays} onChange={(e) => setAddendumDays(Number(e.target.value))} style={inputStyle} />
             </div>
             <div style={{ fontSize: 13, color: "#cbd5e1" }}>
-              +{addendum.additionalAmountFormatted} | +{addendum.extraDays}d | Approval: {addendum.requiresApproval ? "Yes" : "No"}
+              +{addendum.additionalAmountFormatted} | +{addendum.extraDays}d | Aprovação: {addendum.requiresApproval ? "Sim" : "Não"}
             </div>
           </div>
 
-          <div style={{ borderTop: "1px solid #334155", paddingTop: 12, display: "grid", gap: 8 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h3 style={{ margin: 0, fontSize: 15 }}>Resumo WhatsApp / E-mail</h3>
-              <button
-                type="button"
-                onClick={handleCopyShortMessage}
-                style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, fontWeight: 600 }}
-              >
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>Resumo WhatsApp / E-mail</h3>
+              <button type="button" onClick={handleCopyShortMessage} style={{ ...darkButtonStyle, padding: "6px 10px", fontSize: 12 }}>
                 {copiedShort ? "Resumo Copiado" : "Copiar Resumo"}
               </button>
             </div>
             <pre
               style={{
                 margin: 0,
-                padding: 10,
+                padding: 12,
                 borderRadius: 8,
                 background: "#0f172a",
                 color: "#e2e8f0",
                 whiteSpace: "pre-wrap",
                 fontSize: 12,
+                border: "1px solid #334155",
               }}
             >
               {shortMessage}
             </pre>
           </div>
 
-          <div style={{ borderTop: "1px solid #334155", paddingTop: 12, display: "grid", gap: 8 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h3 style={{ margin: 0, fontSize: 15 }}>Payload JSON (n8n / Webhook)</h3>
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>Payload JSON (n8n / Webhook)</h3>
               <div style={{ display: "flex", gap: 6 }}>
-                <button
-                  type="button"
-                  onClick={handleCopyJson}
-                  style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, fontWeight: 600 }}
-                >
+                <button type="button" onClick={handleCopyJson} style={{ ...darkButtonStyle, padding: "6px 10px", fontSize: 12 }}>
                   {copiedJson ? "JSON Copiado" : "Copiar JSON"}
                 </button>
-                <button
-                  type="button"
-                  onClick={handleSendWebhook}
-                  style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
-                >
+                <button type="button" onClick={handleSendWebhook} style={{ ...darkButtonStyle, padding: "6px 10px", fontSize: 12 }}>
                   Enviar Webhook
                 </button>
               </div>
@@ -871,13 +910,13 @@ export function DealForgeWorkspace() {
               placeholder="URL opcional de webhook (ex.: https://...)"
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
-              style={{ padding: 8, borderRadius: 6 }}
+              style={inputStyle}
             />
             {webhookFeedback && <div style={{ fontSize: 12, color: "#94a3b8" }}>{webhookFeedback}</div>}
           </div>
 
-          <div style={{ borderTop: "1px solid #334155", paddingTop: 12, display: "grid", gap: 6 }}>
-            <h3 style={{ margin: 0, fontSize: 15 }}>Histórico Local ({archive.length})</h3>
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
+            <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>Histórico Local ({archive.length})</h3>
             {archive.length === 0 ? (
               <div style={{ fontSize: 12, color: "#94a3b8" }}>Sem registos guardados ainda.</div>
             ) : (
@@ -890,19 +929,20 @@ export function DealForgeWorkspace() {
                     alignItems: "center",
                     gap: 8,
                     background: "#0f172a",
-                    padding: "6px 10px",
-                    borderRadius: 6,
+                    padding: "8px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #334155",
                     fontSize: 12,
                   }}
                 >
                   <span>
-                    <strong>{rec.number}</strong> · {rec.kind.toUpperCase()} · {rec.status} ({rec.updatedAt})
+                    <strong>{rec.number}</strong> · {rec.kind.toUpperCase()} · {STATUS_LABELS[rec.status]} ({rec.updatedAt})
                   </span>
                   <div style={{ display: "flex", gap: 6 }}>
-                    <button type="button" onClick={() => handleLoadRecord(rec)} style={{ padding: "2px 8px", borderRadius: 4, cursor: "pointer" }}>
+                    <button type="button" onClick={() => handleLoadRecord(rec)} style={{ ...darkButtonStyle, padding: "4px 10px", fontSize: 12 }}>
                       Abrir
                     </button>
-                    <button type="button" onClick={() => handleDeleteRecord(rec.number)} style={{ padding: "2px 8px", borderRadius: 4, cursor: "pointer" }}>
+                    <button type="button" onClick={() => handleDeleteRecord(rec.number)} style={{ ...darkButtonStyle, padding: "4px 10px", fontSize: 12 }}>
                       Apagar
                     </button>
                   </div>
@@ -915,54 +955,92 @@ export function DealForgeWorkspace() {
         <section
           className="print-sheet"
           style={{
-            background: "#f8fafc",
+            background: "#ffffff",
             color: "#0f172a",
-            padding: 20,
-            borderRadius: 12,
+            padding: 28,
+            borderRadius: 14,
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 12px 30px rgba(2, 6, 23, 0.25)",
             display: "grid",
-            gap: 14,
+            gap: 18,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700 }}>
-            <span>ESTADO: {dealStatus.toUpperCase()}</span>
-            <span>VALIDADE: {validUntil}</span>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: 12,
+              paddingBottom: 14,
+              borderBottom: "2px solid #0f172a",
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", color: "#475569" }}>
+                {rendered.title}
+              </div>
+              <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>
+                Ref.: {docNumber || "—"}
+              </div>
+            </div>
+
+            <div style={{ textAlign: "right", fontSize: 12, color: "#334155" }}>
+              <div><strong>Estado:</strong> {STATUS_LABELS[dealStatus]}</div>
+              <div><strong>Emissão:</strong> {issueDate || "—"}</div>
+              <div><strong>Validade:</strong> {validUntil || "—"}</div>
+            </div>
           </div>
 
           <pre
             style={{
               margin: 0,
               whiteSpace: "pre-wrap",
-              fontFamily: "monospace",
-              fontSize: 13,
-              lineHeight: 1.5,
+              fontFamily: "system-ui, -apple-system, sans-serif",
+              fontSize: 13.5,
+              lineHeight: 1.6,
+              color: "#0f172a",
             }}
           >
             {rendered.plainText}
           </pre>
 
           {(acceptedBy || acceptanceRef) && (
-            <div style={{ borderTop: "1px solid #cbd5e1", paddingTop: 10, fontSize: 12 }}>
+            <div
+              style={{
+                borderTop: "1px solid #cbd5e1",
+                paddingTop: 12,
+                fontSize: 13,
+                background: "#f8fafc",
+                padding: 12,
+                borderRadius: 8,
+              }}
+            >
               <strong>Aceite / Confirmação:</strong> {acceptedBy || "—"} {acceptanceRef ? `(${acceptanceRef})` : ""}
             </div>
           )}
 
-          <div style={{ borderTop: "1px solid #cbd5e1", paddingTop: 12 }}>
-            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
+          <div style={{ borderTop: "1px solid #cbd5e1", paddingTop: 14 }}>
+            <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>
               Marcos ({d.paymentTermsLabel}) — Total: {view.snapshot.formatted.total}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 8 }}>
-              {view.snapshot.milestones.map((m) => (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
+              {view.snapshot.milestones.map((m, idx) => (
                 <div
-                  key={m.label}
+                  key={`${m.label}-${idx}`}
                   style={{
-                    background: "#e2e8f0",
-                    padding: 8,
+                    background: "#f1f5f9",
+                    border: "1px solid #cbd5e1",
+                    padding: 10,
                     borderRadius: 8,
                     fontSize: 12,
                   }}
                 >
-                  <div>{m.label} ({m.percentage}%)</div>
-                  <strong>{formatMoney(m.amount, currency)}</strong>
+                  <div style={{ color: "#475569" }}>
+                    {formatMilestonePtLabel(m.label, idx)} ({m.percentage}%)
+                  </div>
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>
+                    {formatMoney(m.amount, currency)}
+                  </strong>
                 </div>
               ))}
             </div>
