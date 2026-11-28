@@ -5,15 +5,16 @@ import { formatMoney } from "../domain/currencies.ts";
 import { buildDocumentSnapshot } from "../domain/document.ts";
 import { buildMilestoneSchedule, evaluateScopeChange } from "../domain/extensions.ts";
 import { buildDocumentView } from "../domain/presenter.ts";
+import { renderDocumentText } from "../domain/renderer.ts";
 import { getDirection } from "../i18n/locales.ts";
 
-describe("DealForge domain calculations, extensions, presenter, and locales", () => {
+describe("DealForge domain calculations, extensions, presenter, renderer, and locales", () => {
   it("calculates percentage discount and VAT in EUR", () => {
     const summary = calculatePricing(
       {
         items: [
-          { id: "1", description: "Web build", quantity: 2, unitPrice: 500 },
-          { id: "2", description: "Setup", quantity: 1, unitPrice: 200 },
+          { id: "1", description: "Service A", quantity: 2, unitPrice: 500 },
+          { id: "2", description: "Service B", quantity: 1, unitPrice: 200 },
         ],
         discount: { mode: "percentage", value: 10 },
         taxRatePercent: 23,
@@ -32,7 +33,7 @@ describe("DealForge domain calculations, extensions, presenter, and locales", ()
   it("calculates fixed discount and rounds CVE with 0 decimals", () => {
     const summary = calculatePricing(
       {
-        items: [{ id: "1", description: "Producao musical", quantity: 1, unitPrice: 25499 }],
+        items: [{ id: "1", description: "Service package", quantity: 1, unitPrice: 25499 }],
         discount: { mode: "fixed", value: 1500 },
         taxRatePercent: 15,
       },
@@ -82,15 +83,15 @@ describe("DealForge domain calculations, extensions, presenter, and locales", ()
       currency: "USD" as const,
       kind: "quote" as const,
       provider: {
-        name: "CV Boy Records Productions",
+        name: "Provider Studio",
         taxId: "TX-01",
-        address: "Praia / Chartres",
-        contact: "info@cvboyrecords.com",
+        address: "City A",
+        contact: "cvboypro@gmail.com",
       },
       client: {
-        name: "Client Corp",
+        name: "Client Entity",
         taxId: "CL-02",
-        address: "Dubai",
+        address: "City B",
         contact: "client@example.com",
       },
       meta: {
@@ -98,13 +99,13 @@ describe("DealForge domain calculations, extensions, presenter, and locales", ()
         issueDate: "2026-11-28",
         validUntil: "2026-12-15",
       },
-      items: [{ id: "1", description: "Automation Setup", quantity: 1, unitPrice: 500 }],
+      items: [{ id: "1", description: "Implementation", quantity: 1, unitPrice: 500 }],
       discount: { mode: "none" as const, value: 0 },
       taxRatePercent: 0,
       notes: "Net 15",
       contract: {
-        serviceScope: "Workflow setup",
-        deliverables: "n8n + docs",
+        serviceScope: "Service scope",
+        deliverables: "Deliverables",
         paymentTerms: "30/40/30",
         clauses: "Standard terms",
       },
@@ -117,6 +118,45 @@ describe("DealForge domain calculations, extensions, presenter, and locales", ()
     const view = buildDocumentView(docInput);
     assert.equal(view.direction, "rtl");
     assert.equal(view.lines[0].lineTotalFormatted, "$500.00");
+  });
+
+  it("renders contract text with clauses and signatures in Portuguese", () => {
+    const rendered = renderDocumentText({
+      locale: "pt",
+      currency: "EUR",
+      kind: "contract",
+      provider: {
+        name: "Prestador Exemplo",
+        taxId: "TAX-999",
+        address: "Endereco A",
+        contact: "cvboypro@gmail.com",
+      },
+      client: {
+        name: "Cliente Exemplo",
+        taxId: "TAX-111",
+        address: "Endereco B",
+        contact: "cliente@example.com",
+      },
+      meta: {
+        number: "CT-2026-01",
+        issueDate: "2026-11-28",
+        validUntil: "2026-12-31",
+      },
+      items: [{ id: "1", description: "Servico principal", quantity: 1, unitPrice: 1000 }],
+      discount: { mode: "none", value: 0 },
+      taxRatePercent: 23,
+      notes: "Pagamento em 3 fases",
+      contract: {
+        serviceScope: "Escopo definido em proposta",
+        deliverables: "Entregaveis acordados",
+        paymentTerms: "30 / 40 / 30",
+        clauses: "Confidencialidade e rescisao mediante aviso previo",
+      },
+    });
+
+    assert.equal(rendered.direction, "ltr");
+    assert.ok(rendered.plainText.includes("Contrato de Prestacao de Servicos"));
+    assert.ok(rendered.plainText.includes("Assinatura do Prestador"));
   });
 
   it("returns RTL only for Arabic and LTR for all other 6 locales", () => {
