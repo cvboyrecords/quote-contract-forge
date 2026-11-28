@@ -6,9 +6,10 @@ import { buildDocumentSnapshot } from "../domain/document.ts";
 import { buildMilestoneSchedule, evaluateScopeChange } from "../domain/extensions.ts";
 import { buildDocumentView } from "../domain/presenter.ts";
 import { renderDocumentText } from "../domain/renderer.ts";
+import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow.ts";
 import { getDirection } from "../i18n/locales.ts";
 
-describe("DealForge domain calculations, extensions, presenter, renderer, and locales", () => {
+describe("DealForge domain calculations, extensions, presenter, renderer, workflow, and locales", () => {
   it("calculates percentage discount and VAT in EUR", () => {
     const summary = calculatePricing(
       {
@@ -157,6 +158,61 @@ describe("DealForge domain calculations, extensions, presenter, renderer, and lo
     assert.equal(rendered.direction, "ltr");
     assert.ok(rendered.plainText.includes("Contrato de Prestacao de Servicos"));
     assert.ok(rendered.plainText.includes("Assinatura do Prestador"));
+  });
+
+  it("converts quote to contract and formats scope addendum", () => {
+    const quote = {
+      locale: "pt" as const,
+      currency: "EUR" as const,
+      kind: "quote" as const,
+      provider: {
+        name: "Prestador Exemplo",
+        taxId: "TAX-999",
+        address: "Endereco A",
+        contact: "cvboypro@gmail.com",
+      },
+      client: {
+        name: "Cliente Exemplo",
+        taxId: "TAX-111",
+        address: "Endereco B",
+        contact: "cliente@example.com",
+      },
+      meta: {
+        number: "QT-2026-01",
+        issueDate: "2026-11-28",
+        validUntil: "2026-12-15",
+      },
+      items: [{ id: "1", description: "Landing page", quantity: 1, unitPrice: 800 }],
+      discount: { mode: "none" as const, value: 0 },
+      taxRatePercent: 0,
+      notes: "Entrega em 10 dias",
+      contract: {
+        serviceScope: "",
+        deliverables: "",
+        paymentTerms: "50 / 50",
+        clauses: "",
+      },
+    };
+
+    const contract = convertQuoteToContract(quote, "CT-2026-09", "Clausulas padrao");
+    assert.equal(contract.kind, "contract");
+    assert.equal(contract.meta.number, "CT-2026-09");
+    assert.equal(contract.contract.serviceScope, "Landing page");
+    assert.equal(contract.contract.clauses, "Clausulas padrao");
+
+    const addendum = formatScopeAddendum(
+      {
+        title: "Extra section",
+        description: "New pricing table",
+        extraHours: 3,
+        hourlyRate: 40,
+        extraDays: 1,
+      },
+      "EUR"
+    );
+    assert.equal(addendum.additionalAmountFormatted, "120.00 €");
+    assert.equal(addendum.extraDays, 1);
+    assert.equal(addendum.requiresApproval, true);
   });
 
   it("returns RTL only for Arabic and LTR for all other 6 locales", () => {
