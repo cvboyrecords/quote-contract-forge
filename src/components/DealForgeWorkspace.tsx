@@ -8,31 +8,36 @@ import type {
   LineItem,
   LocaleCode,
 } from "../domain/types";
+import type { ForgeDocumentInput } from "../domain/document";
 import { formatMoney } from "../domain/currencies";
 import { LOCALE_LIST } from "../i18n/locales";
 import { buildDocumentView } from "../domain/presenter";
 import { renderDocumentText } from "../domain/renderer";
 import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow";
+import {
+  applyRateCardToDocument,
+  buildWebhookPayload,
+  computeValidUntilDate,
+  RATE_CARD_PACKAGES,
+  type DealStatus,
+} from "../domain/commercial";
 
 const STORAGE_KEY = "dealforge_draft_v1";
+const ARCHIVE_KEY = "dealforge_archive_v1";
+
+interface SavedRecord {
+  id: string;
+  number: string;
+  kind: DocumentKind;
+  status: DealStatus;
+  updatedAt: string;
+  data: ForgeDocumentInput;
+  acceptedBy: string;
+  acceptanceRef: string;
+}
 
 const INITIAL_ITEMS: LineItem[] = [
   { id: "item-1", description: "", quantity: 1, unitPrice: 0 },
-];
-
-const SERVICE_PRESETS: { label: string; descriptions: string[] }[] = [
-  {
-    label: "Web / Landing Page",
-    descriptions: ["Landing page responsiva", "Configuracao de formulario e SEO base"],
-  },
-  {
-    label: "Automacao / n8n",
-    descriptions: ["Fluxo de triagem e notificacoes", "Integracao com planilha e testes"],
-  },
-  {
-    label: "Producao / Design",
-    descriptions: ["Direcao visual e pecas principais", "Revisoes e entrega final"],
-  },
 ];
 
 const MILESTONE_PRESETS: { id: string; label: string; percentages: number[] }[] = [
@@ -45,6 +50,7 @@ export function DealForgeWorkspace() {
   const [locale, setLocale] = useState<LocaleCode>("pt");
   const [currency, setCurrency] = useState<CurrencyCode>("EUR");
   const [kind, setKind] = useState<DocumentKind>("quote");
+  const [dealStatus, setDealStatus] = useState<DealStatus>("draft");
 
   const [providerName, setProviderName] = useState("");
   const [providerTaxId, setProviderTaxId] = useState("");
@@ -58,7 +64,8 @@ export function DealForgeWorkspace() {
 
   const [docNumber, setDocNumber] = useState("DF-001");
   const [issueDate, setIssueDate] = useState("2026-11-28");
-  const [validUntil, setValidUntil] = useState("2026-12-28");
+  const [validDays, setValidDays] = useState<number>(14);
+  const [validUntil, setValidUntil] = useState("2026-12-12");
 
   const [items, setItems] = useState<LineItem[]>(INITIAL_ITEMS);
   const [discountMode, setDiscountMode] = useState<DiscountMode>("none");
@@ -73,23 +80,36 @@ export function DealForgeWorkspace() {
   const [paymentTerms, setPaymentTerms] = useState("30 / 40 / 30");
   const [clauses, setClauses] = useState("");
 
+  const [acceptedBy, setAcceptedBy] = useState("");
+  const [acceptanceRef, setAcceptanceRef] = useState("");
+
   const [addendumTitle, setAddendumTitle] = useState("");
   const [addendumHours, setAddendumHours] = useState<number>(0);
   const [addendumRate, setAddendumRate] = useState<number>(0);
   const [addendumDays, setAddendumDays] = useState<number>(0);
 
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [webhookFeedback, setWebhookFeedback] = useState("");
   const [copied, setCopied] = useState(false);
   const [copiedShort, setCopiedShort] = useState(false);
+  const [copiedJson, setCopiedJson] = useState(false);
+  const [archive, setArchive] = useState<SavedRecord[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
+      const rawArchive = window.localStorage.getItem(ARCHIVE_KEY);
+      if (rawArchive) {
+        const parsedArchive = JSON.parse(rawArchive);
+        if (Array.isArray(parsedArchive)) setArchive(parsedArchive);
+      }
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const saved = JSON.parse(raw);
         if (saved.locale) setLocale(saved.locale);
         if (saved.currency) setCurrency(saved.currency);
         if (saved.kind) setKind(saved.kind);
+        if (saved.dealStatus) setDealStatus(saved.dealStatus);
         if (typeof saved.providerName === "string") setProviderName(saved.providerName);
         if (typeof saved.providerTaxId === "string") setProviderTaxId(saved.providerTaxId);
         if (typeof saved.providerAddress === "string") setProviderAddress(saved.providerAddress);
@@ -100,6 +120,7 @@ export function DealForgeWorkspace() {
         if (typeof saved.clientContact === "string") setClientContact(saved.clientContact);
         if (typeof saved.docNumber === "string") setDocNumber(saved.docNumber);
         if (typeof saved.issueDate === "string") setIssueDate(saved.issueDate);
+        if (typeof saved.validDays === "number") setValidDays(saved.validDays);
         if (typeof saved.validUntil === "string") setValidUntil(saved.validUntil);
         if (Array.isArray(saved.items) && saved.items.length > 0) setItems(saved.items);
         if (saved.discountMode) setDiscountMode(saved.discountMode);
@@ -111,10 +132,13 @@ export function DealForgeWorkspace() {
         if (typeof saved.deliverables === "string") setDeliverables(saved.deliverables);
         if (typeof saved.paymentTerms === "string") setPaymentTerms(saved.paymentTerms);
         if (typeof saved.clauses === "string") setClauses(saved.clauses);
+        if (typeof saved.acceptedBy === "string") setAcceptedBy(saved.acceptedBy);
+        if (typeof saved.acceptanceRef === "string") setAcceptanceRef(saved.acceptanceRef);
         if (typeof saved.addendumTitle === "string") setAddendumTitle(saved.addendumTitle);
         if (typeof saved.addendumHours === "number") setAddendumHours(saved.addendumHours);
         if (typeof saved.addendumRate === "number") setAddendumRate(saved.addendumRate);
         if (typeof saved.addendumDays === "number") setAddendumDays(saved.addendumDays);
+        if (typeof saved.webhookUrl === "string") setWebhookUrl(saved.webhookUrl);
       }
     } catch {
       // Ignora erro de armazenamento privado
@@ -132,6 +156,7 @@ export function DealForgeWorkspace() {
           locale,
           currency,
           kind,
+          dealStatus,
           providerName,
           providerTaxId,
           providerAddress,
@@ -142,6 +167,7 @@ export function DealForgeWorkspace() {
           clientContact,
           docNumber,
           issueDate,
+          validDays,
           validUntil,
           items,
           discountMode,
@@ -153,10 +179,13 @@ export function DealForgeWorkspace() {
           deliverables,
           paymentTerms,
           clauses,
+          acceptedBy,
+          acceptanceRef,
           addendumTitle,
           addendumHours,
           addendumRate,
           addendumDays,
+          webhookUrl,
         })
       );
     } catch {
@@ -167,6 +196,7 @@ export function DealForgeWorkspace() {
     locale,
     currency,
     kind,
+    dealStatus,
     providerName,
     providerTaxId,
     providerAddress,
@@ -177,6 +207,7 @@ export function DealForgeWorkspace() {
     clientContact,
     docNumber,
     issueDate,
+    validDays,
     validUntil,
     items,
     discountMode,
@@ -188,10 +219,13 @@ export function DealForgeWorkspace() {
     deliverables,
     paymentTerms,
     clauses,
+    acceptedBy,
+    acceptanceRef,
     addendumTitle,
     addendumHours,
     addendumRate,
     addendumDays,
+    webhookUrl,
   ]);
 
   const activeMilestonePercentages = useMemo(() => {
@@ -199,7 +233,7 @@ export function DealForgeWorkspace() {
     return found ? found.percentages : [30, 40, 30];
   }, [milestonePresetId]);
 
-  const docInput = useMemo(
+  const docInput = useMemo<ForgeDocumentInput>(
     () => ({
       locale,
       currency,
@@ -281,32 +315,35 @@ export function DealForgeWorkspace() {
     [addendumTitle, addendumHours, addendumRate, addendumDays, currency]
   );
 
+  const payloadJson = useMemo(
+    () => JSON.stringify(buildWebhookPayload(docInput, dealStatus), null, 2),
+    [docInput, dealStatus]
+  );
+
   const shortMessage = useMemo(() => {
-    const baseLine = `${rendered.title} (${docNumber}) — Total: ${view.snapshot.formatted.total}`;
+    const statusLabel = dealStatus.toUpperCase();
+    const baseLine = `${rendered.title} (${docNumber}) [${statusLabel}] — Total: ${view.snapshot.formatted.total}`;
     const hasAddendum = addendumTitle.trim().length > 0 || addendumHours > 0 || addendumDays > 0;
     if (!hasAddendum) return baseLine;
     return `${baseLine}\nAdenda (${addendumTitle || "Extra"}): +${addendum.additionalAmountFormatted} | +${addendum.extraDays}d`;
-  }, [rendered.title, docNumber, view.snapshot.formatted.total, addendumTitle, addendumHours, addendumDays, addendum]);
+  }, [rendered.title, docNumber, dealStatus, view.snapshot.formatted.total, addendumTitle, addendumHours, addendumDays, addendum]);
 
   const d = view.dictionary;
 
-  function applyServicePreset(descriptions: string[]) {
-    setItems(
-      descriptions.map((desc, index) => ({
-        id: `preset-${Date.now()}-${index}`,
-        description: desc,
-        quantity: 1,
-        unitPrice: 0,
-      }))
-    );
+  function handleAutoValidity(days: number) {
+    setValidDays(days);
+    setValidUntil(computeValidUntilDate(issueDate, days));
   }
 
-  function handleMilestonePresetChange(nextId: string) {
-    setMilestonePresetId(nextId);
-    const preset = MILESTONE_PRESETS.find((p) => p.id === nextId);
-    if (preset) {
-      setPaymentTerms(preset.label);
-    }
+  function handleSelectRateCard(pkgId: string) {
+    const pkg = RATE_CARD_PACKAGES.find((p) => p.id === pkgId);
+    if (!pkg) return;
+    const updated = applyRateCardToDocument(docInput, pkg);
+    setItems(updated.items);
+    setServiceScope(updated.contract.serviceScope);
+    setDeliverables(updated.contract.deliverables);
+    setValidDays(pkg.estimatedDays);
+    setValidUntil(updated.meta.validUntil);
   }
 
   function addItemRow() {
@@ -343,6 +380,66 @@ export function DealForgeWorkspace() {
     setClauses(converted.contract.clauses);
   }
 
+  function handleSaveToArchive() {
+    const cleanNumber = docNumber.trim() || `DOC-${Date.now()}`;
+    const entry: SavedRecord = {
+      id: `${cleanNumber}-${Date.now()}`,
+      number: cleanNumber,
+      kind,
+      status: dealStatus,
+      updatedAt: new Date().toISOString().slice(0, 16).replace("T", " "),
+      data: docInput,
+      acceptedBy,
+      acceptanceRef,
+    };
+    const nextArchive = [entry, ...archive.filter((r) => r.number !== cleanNumber)].slice(0, 20);
+    setArchive(nextArchive);
+    try {
+      window.localStorage.setItem(ARCHIVE_KEY, JSON.stringify(nextArchive));
+    } catch {
+      // Ignora erro de armazenamento
+    }
+  }
+
+  function handleLoadRecord(rec: SavedRecord) {
+    setLocale(rec.data.locale);
+    setCurrency(rec.data.currency);
+    setKind(rec.data.kind);
+    setDealStatus(rec.status);
+    setProviderName(rec.data.provider.name);
+    setProviderTaxId(rec.data.provider.taxId);
+    setProviderAddress(rec.data.provider.address);
+    setProviderContact(rec.data.provider.contact);
+    setClientName(rec.data.client.name);
+    setClientTaxId(rec.data.client.taxId);
+    setClientAddress(rec.data.client.address);
+    setClientContact(rec.data.client.contact);
+    setDocNumber(rec.data.meta.number);
+    setIssueDate(rec.data.meta.issueDate);
+    setValidUntil(rec.data.meta.validUntil);
+    setItems(rec.data.items.length > 0 ? rec.data.items : INITIAL_ITEMS);
+    setDiscountMode(rec.data.discount.mode);
+    setDiscountValue(rec.data.discount.value);
+    setTaxRatePercent(rec.data.taxRatePercent);
+    setNotes(rec.data.notes);
+    setServiceScope(rec.data.contract.serviceScope);
+    setDeliverables(rec.data.contract.deliverables);
+    setPaymentTerms(rec.data.contract.paymentTerms);
+    setClauses(rec.data.contract.clauses);
+    setAcceptedBy(rec.acceptedBy);
+    setAcceptanceRef(rec.acceptanceRef);
+  }
+
+  function handleDeleteRecord(numberToRemove: string) {
+    const nextArchive = archive.filter((r) => r.number !== numberToRemove);
+    setArchive(nextArchive);
+    try {
+      window.localStorage.setItem(ARCHIVE_KEY, JSON.stringify(nextArchive));
+    } catch {
+      // Ignora erro de armazenamento
+    }
+  }
+
   async function handleCopyText() {
     try {
       await navigator.clipboard.writeText(rendered.plainText);
@@ -363,7 +460,36 @@ export function DealForgeWorkspace() {
     }
   }
 
+  async function handleCopyJson() {
+    try {
+      await navigator.clipboard.writeText(payloadJson);
+      setCopiedJson(true);
+      window.setTimeout(() => setCopiedJson(false), 2000);
+    } catch {
+      setCopiedJson(false);
+    }
+  }
+
+  async function handleSendWebhook() {
+    const target = webhookUrl.trim();
+    if (!target) {
+      setWebhookFeedback("Sem URL definido — usa Copiar JSON ou cola um webhook.");
+      return;
+    }
+    try {
+      const res = await fetch(target, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payloadJson,
+      });
+      setWebhookFeedback(res.ok ? `Enviado (${res.status})` : `Falhou (${res.status})`);
+    } catch {
+      setWebhookFeedback("Erro de rede ou CORS no destino.");
+    }
+  }
+
   function handleReset() {
+    setDealStatus("draft");
     setProviderName("");
     setProviderTaxId("");
     setProviderAddress("");
@@ -382,10 +508,13 @@ export function DealForgeWorkspace() {
     setDeliverables("");
     setPaymentTerms("30 / 40 / 30");
     setClauses("");
+    setAcceptedBy("");
+    setAcceptanceRef("");
     setAddendumTitle("");
     setAddendumHours(0);
     setAddendumRate(0);
     setAddendumDays(0);
+    setWebhookFeedback("");
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -394,7 +523,7 @@ export function DealForgeWorkspace() {
   }
 
   return (
-    <div dir={view.direction} style={{ maxWidth: 1200, margin: "0 auto", padding: 20 }}>
+    <div dir={view.direction} style={{ maxWidth: 1240, margin: "0 auto", padding: 20 }}>
       <header
         className="no-print"
         style={{
@@ -449,6 +578,18 @@ export function DealForgeWorkspace() {
             <option value="contract">{d.contractOption}</option>
           </select>
 
+          <select
+            aria-label="Estado comercial"
+            value={dealStatus}
+            onChange={(e) => setDealStatus(e.target.value as DealStatus)}
+            style={{ padding: 8, borderRadius: 8 }}
+          >
+            <option value="draft">Rascunho</option>
+            <option value="sent">Enviado</option>
+            <option value="approved">Aprovado</option>
+            <option value="invoiced">Faturado</option>
+          </select>
+
           {kind === "quote" && (
             <button
               type="button"
@@ -458,6 +599,14 @@ export function DealForgeWorkspace() {
               {d.contractOption}
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={handleSaveToArchive}
+            style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
+          >
+            Guardar Histórico
+          </button>
 
           <button
             type="button"
@@ -485,44 +634,67 @@ export function DealForgeWorkspace() {
         </div>
       </header>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: 20 }}>
         <section
           className="no-print"
           style={{ background: "#1e293b", padding: 16, borderRadius: 12, display: "grid", gap: 12 }}
         >
-          <h2 style={{ margin: 0, fontSize: 18 }}>{d.providerSection}</h2>
+          <div style={{ display: "grid", gap: 6 }}>
+            <h2 style={{ margin: 0, fontSize: 16 }}>RateCard (Pacotes Prontos)</h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {RATE_CARD_PACKAGES.map((pkg) => (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  onClick={() => handleSelectRateCard(pkg.id)}
+                  style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
+                >
+                  {pkg.name} ({formatMoney(pkg.basePrice, currency)} · {pkg.estimatedDays}d)
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.providerSection}</h2>
           <input placeholder={d.nameLabel} value={providerName} onChange={(e) => setProviderName(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
           <input placeholder={d.taxIdLabel} value={providerTaxId} onChange={(e) => setProviderTaxId(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
           <input placeholder={d.addressLabel} value={providerAddress} onChange={(e) => setProviderAddress(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
           <input placeholder={d.contactLabel} value={providerContact} onChange={(e) => setProviderContact(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
 
-          <h2 style={{ margin: "8px 0 0", fontSize: 18 }}>{d.clientSection}</h2>
+          <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.clientSection}</h2>
           <input placeholder={d.nameLabel} value={clientName} onChange={(e) => setClientName(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
           <input placeholder={d.taxIdLabel} value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
           <input placeholder={d.addressLabel} value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
           <input placeholder={d.contactLabel} value={clientContact} onChange={(e) => setClientContact(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
 
-          <h2 style={{ margin: "8px 0 0", fontSize: 18 }}>{d.documentMetaSection}</h2>
+          <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.documentMetaSection}</h2>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
             <input placeholder={d.documentNumberLabel} value={docNumber} onChange={(e) => setDocNumber(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
             <input type="date" aria-label={d.issueDateLabel} value={issueDate} onChange={(e) => setIssueDate(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
             <input type="date" aria-label={d.validUntilLabel} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
           </div>
 
-          <h2 style={{ margin: "8px 0 0", fontSize: 18 }}>{d.itemsSection}</h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {SERVICE_PRESETS.map((preset) => (
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, color: "#cbd5e1" }}>Validade rápida:</span>
+            {[7, 14, 30].map((days) => (
               <button
-                key={preset.label}
+                key={days}
                 type="button"
-                onClick={() => applyServicePreset(preset.descriptions)}
-                style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
+                onClick={() => handleAutoValidity(days)}
+                style={{
+                  padding: "4px 8px",
+                  borderRadius: 6,
+                  cursor: "pointer",
+                  fontSize: 12,
+                  fontWeight: validDays === days ? 700 : 400,
+                }}
               >
-                {preset.label}
+                +{days}d
               </button>
             ))}
           </div>
 
+          <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.itemsSection}</h2>
           {items.map((item) => (
             <div key={item.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 6 }}>
               <input
@@ -588,7 +760,11 @@ export function DealForgeWorkspace() {
             <select
               aria-label="Marcos de pagamento"
               value={milestonePresetId}
-              onChange={(e) => handleMilestonePresetChange(e.target.value)}
+              onChange={(e) => {
+                setMilestonePresetId(e.target.value);
+                const preset = MILESTONE_PRESETS.find((p) => p.id === e.target.value);
+                if (preset) setPaymentTerms(preset.label);
+              }}
               style={{ padding: 8, borderRadius: 6 }}
             >
               {MILESTONE_PRESETS.map((m) => (
@@ -606,6 +782,21 @@ export function DealForgeWorkspace() {
             rows={2}
             style={{ padding: 8, borderRadius: 6 }}
           />
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <input
+              placeholder="Aprovado por (nome / cargo)"
+              value={acceptedBy}
+              onChange={(e) => setAcceptedBy(e.target.value)}
+              style={{ padding: 8, borderRadius: 6 }}
+            />
+            <input
+              placeholder="Ref. aceite / data"
+              value={acceptanceRef}
+              onChange={(e) => setAcceptanceRef(e.target.value)}
+              style={{ padding: 8, borderRadius: 6 }}
+            />
+          </div>
 
           {kind === "contract" && (
             <div style={{ display: "grid", gap: 8 }}>
@@ -655,6 +846,70 @@ export function DealForgeWorkspace() {
               {shortMessage}
             </pre>
           </div>
+
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 12, display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0, fontSize: 15 }}>Payload JSON (n8n / Webhook)</h3>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={handleCopyJson}
+                  style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, fontWeight: 600 }}
+                >
+                  {copiedJson ? "JSON Copiado" : "Copiar JSON"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendWebhook}
+                  style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
+                >
+                  Enviar Webhook
+                </button>
+              </div>
+            </div>
+            <input
+              placeholder="URL opcional de webhook (ex.: https://...)"
+              value={webhookUrl}
+              onChange={(e) => setWebhookUrl(e.target.value)}
+              style={{ padding: 8, borderRadius: 6 }}
+            />
+            {webhookFeedback && <div style={{ fontSize: 12, color: "#94a3b8" }}>{webhookFeedback}</div>}
+          </div>
+
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 12, display: "grid", gap: 6 }}>
+            <h3 style={{ margin: 0, fontSize: 15 }}>Histórico Local ({archive.length})</h3>
+            {archive.length === 0 ? (
+              <div style={{ fontSize: 12, color: "#94a3b8" }}>Sem registos guardados ainda.</div>
+            ) : (
+              archive.map((rec) => (
+                <div
+                  key={rec.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    background: "#0f172a",
+                    padding: "6px 10px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                  }}
+                >
+                  <span>
+                    <strong>{rec.number}</strong> · {rec.kind.toUpperCase()} · {rec.status} ({rec.updatedAt})
+                  </span>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <button type="button" onClick={() => handleLoadRecord(rec)} style={{ padding: "2px 8px", borderRadius: 4, cursor: "pointer" }}>
+                      Abrir
+                    </button>
+                    <button type="button" onClick={() => handleDeleteRecord(rec.number)} style={{ padding: "2px 8px", borderRadius: 4, cursor: "pointer" }}>
+                      Apagar
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </section>
 
         <section
@@ -668,6 +923,11 @@ export function DealForgeWorkspace() {
             gap: 14,
           }}
         >
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700 }}>
+            <span>ESTADO: {dealStatus.toUpperCase()}</span>
+            <span>VALIDADE: {validUntil}</span>
+          </div>
+
           <pre
             style={{
               margin: 0,
@@ -679,6 +939,12 @@ export function DealForgeWorkspace() {
           >
             {rendered.plainText}
           </pre>
+
+          {(acceptedBy || acceptanceRef) && (
+            <div style={{ borderTop: "1px solid #cbd5e1", paddingTop: 10, fontSize: 12 }}>
+              <strong>Aceite / Confirmação:</strong> {acceptedBy || "—"} {acceptanceRef ? `(${acceptanceRef})` : ""}
+            </div>
+          )}
 
           <div style={{ borderTop: "1px solid #cbd5e1", paddingTop: 12 }}>
             <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
