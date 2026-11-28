@@ -1,0 +1,413 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import type {
+  CurrencyCode,
+  DiscountMode,
+  DocumentKind,
+  LineItem,
+  LocaleCode,
+} from "../domain/types.ts";
+import { LOCALE_LIST } from "../i18n/locales.ts";
+import { buildDocumentView } from "../domain/presenter.ts";
+import { renderDocumentText } from "../domain/renderer.ts";
+import { convertQuoteToContract, formatScopeAddendum } from "../domain/workflow.ts";
+
+const INITIAL_ITEMS: LineItem[] = [
+  { id: "item-1", description: "", quantity: 1, unitPrice: 0 },
+];
+
+export function DealForgeWorkspace() {
+  const [locale, setLocale] = useState<LocaleCode>("pt");
+  const [currency, setCurrency] = useState<CurrencyCode>("EUR");
+  const [kind, setKind] = useState<DocumentKind>("quote");
+
+  const [providerName, setProviderName] = useState("");
+  const [providerTaxId, setProviderTaxId] = useState("");
+  const [providerAddress, setProviderAddress] = useState("");
+  const [providerContact, setProviderContact] = useState("");
+
+  const [clientName, setClientName] = useState("");
+  const [clientTaxId, setClientTaxId] = useState("");
+  const [clientAddress, setClientAddress] = useState("");
+  const [clientContact, setClientContact] = useState("");
+
+  const [docNumber, setDocNumber] = useState("DF-001");
+  const [issueDate, setIssueDate] = useState("2026-11-28");
+  const [validUntil, setValidUntil] = useState("2026-12-28");
+
+  const [items, setItems] = useState<LineItem[]>(INITIAL_ITEMS);
+  const [discountMode, setDiscountMode] = useState<DiscountMode>("none");
+  const [discountValue, setDiscountValue] = useState<number>(0);
+  const [taxRatePercent, setTaxRatePercent] = useState<number>(0);
+  const [notes, setNotes] = useState("");
+
+  const [serviceScope, setServiceScope] = useState("");
+  const [deliverables, setDeliverables] = useState("");
+  const [paymentTerms, setPaymentTerms] = useState("30 / 40 / 30");
+  const [clauses, setClauses] = useState("");
+
+  const [addendumTitle, setAddendumTitle] = useState("");
+  const [addendumHours, setAddendumHours] = useState<number>(0);
+  const [addendumRate, setAddendumRate] = useState<number>(0);
+  const [addendumDays, setAddendumDays] = useState<number>(0);
+
+  const docInput = useMemo(
+    () => ({
+      locale,
+      currency,
+      kind,
+      provider: {
+        name: providerName,
+        taxId: providerTaxId,
+        address: providerAddress,
+        contact: providerContact,
+      },
+      client: {
+        name: clientName,
+        taxId: clientTaxId,
+        address: clientAddress,
+        contact: clientContact,
+      },
+      meta: {
+        number: docNumber,
+        issueDate,
+        validUntil,
+      },
+      items,
+      discount: {
+        mode: discountMode,
+        value: discountValue,
+      },
+      taxRatePercent,
+      notes,
+      contract: {
+        serviceScope,
+        deliverables,
+        paymentTerms,
+        clauses,
+      },
+    }),
+    [
+      locale,
+      currency,
+      kind,
+      providerName,
+      providerTaxId,
+      providerAddress,
+      providerContact,
+      clientName,
+      clientTaxId,
+      clientAddress,
+      clientContact,
+      docNumber,
+      issueDate,
+      validUntil,
+      items,
+      discountMode,
+      discountValue,
+      taxRatePercent,
+      notes,
+      serviceScope,
+      deliverables,
+      paymentTerms,
+      clauses,
+    ]
+  );
+
+  const view = useMemo(() => buildDocumentView(docInput), [docInput]);
+  const rendered = useMemo(() => renderDocumentText(docInput), [docInput]);
+  const addendum = useMemo(
+    () =>
+      formatScopeAddendum(
+        {
+          title: addendumTitle,
+          description: addendumTitle,
+          extraHours: addendumHours,
+          hourlyRate: addendumRate,
+          extraDays: addendumDays,
+        },
+        currency
+      ),
+    [addendumTitle, addendumHours, addendumRate, addendumDays, currency]
+  );
+
+  const d = view.dictionary;
+
+  function addItemRow() {
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `item-${Date.now()}-${prev.length + 1}`,
+        description: "",
+        quantity: 1,
+        unitPrice: 0,
+      },
+    ]);
+  }
+
+  function updateItem(id: string, patch: Partial<LineItem>) {
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+  }
+
+  function removeItem(id: string) {
+    setItems((prev) => (prev.length > 1 ? prev.filter((it) => it.id !== id) : prev));
+  }
+
+  function handleConvertToContract() {
+    const converted = convertQuoteToContract(
+      docInput,
+      docNumber.startsWith("CT-") ? docNumber : `CT-${docNumber}`,
+      clauses
+    );
+    setKind(converted.kind);
+    setDocNumber(converted.meta.number);
+    setServiceScope(converted.contract.serviceScope);
+    setDeliverables(converted.contract.deliverables);
+    setPaymentTerms(converted.contract.paymentTerms);
+    setClauses(converted.contract.clauses);
+  }
+
+  function handleReset() {
+    setProviderName("");
+    setProviderTaxId("");
+    setProviderAddress("");
+    setProviderContact("");
+    setClientName("");
+    setClientTaxId("");
+    setClientAddress("");
+    setClientContact("");
+    setItems(INITIAL_ITEMS);
+    setDiscountMode("none");
+    setDiscountValue(0);
+    setTaxRatePercent(0);
+    setNotes("");
+    setServiceScope("");
+    setDeliverables("");
+    setClauses("");
+    setAddendumTitle("");
+    setAddendumHours(0);
+    setAddendumRate(0);
+    setAddendumDays(0);
+  }
+
+  return (
+    <div dir={view.direction} style={{ maxWidth: 1200, margin: "0 auto", padding: 20 }}>
+      <header
+        className="no-print"
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 12,
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 20,
+          padding: 16,
+          borderRadius: 12,
+          background: "#1e293b",
+        }}
+      >
+        <div>
+          <h1 style={{ margin: 0, fontSize: 24 }}>{d.appTitle}</h1>
+          <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: 14 }}>{d.appSubtitle}</p>
+        </div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <select
+            aria-label={d.languageLabel}
+            value={locale}
+            onChange={(e) => setLocale(e.target.value as LocaleCode)}
+            style={{ padding: 8, borderRadius: 8 }}
+          >
+            {LOCALE_LIST.map((loc) => (
+              <option key={loc.code} value={loc.code}>
+                {loc.nativeName} ({loc.code})
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label={d.currencyLabel}
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+            style={{ padding: 8, borderRadius: 8 }}
+          >
+            <option value="EUR">EUR (€)</option>
+            <option value="USD">USD ($)</option>
+            <option value="CVE">CVE</option>
+          </select>
+
+          <select
+            aria-label={d.documentTypeLabel}
+            value={kind}
+            onChange={(e) => setKind(e.target.value as DocumentKind)}
+            style={{ padding: 8, borderRadius: 8 }}
+          >
+            <option value="quote">{d.quoteOption}</option>
+            <option value="contract">{d.contractOption}</option>
+          </select>
+
+          {kind === "quote" && (
+            <button
+              type="button"
+              onClick={handleConvertToContract}
+              style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
+            >
+              {d.contractOption}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontWeight: 600 }}
+          >
+            {d.exportPdf}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReset}
+            style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer" }}
+          >
+            {d.resetForm}
+          </button>
+        </div>
+      </header>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 20 }}>
+        <section
+          className="no-print"
+          style={{ background: "#1e293b", padding: 16, borderRadius: 12, display: "grid", gap: 12 }}
+        >
+          <h2 style={{ margin: 0, fontSize: 18 }}>{d.providerSection}</h2>
+          <input placeholder={d.nameLabel} value={providerName} onChange={(e) => setProviderName(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          <input placeholder={d.taxIdLabel} value={providerTaxId} onChange={(e) => setProviderTaxId(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          <input placeholder={d.addressLabel} value={providerAddress} onChange={(e) => setProviderAddress(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          <input placeholder={d.contactLabel} value={providerContact} onChange={(e) => setProviderContact(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+
+          <h2 style={{ margin: "8px 0 0", fontSize: 18 }}>{d.clientSection}</h2>
+          <input placeholder={d.nameLabel} value={clientName} onChange={(e) => setClientName(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          <input placeholder={d.taxIdLabel} value={clientTaxId} onChange={(e) => setClientTaxId(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          <input placeholder={d.addressLabel} value={clientAddress} onChange={(e) => setClientAddress(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          <input placeholder={d.contactLabel} value={clientContact} onChange={(e) => setClientContact(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+
+          <h2 style={{ margin: "8px 0 0", fontSize: 18 }}>{d.documentMetaSection}</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+            <input placeholder={d.documentNumberLabel} value={docNumber} onChange={(e) => setDocNumber(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+            <input type="date" aria-label={d.issueDateLabel} value={issueDate} onChange={(e) => setIssueDate(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+            <input type="date" aria-label={d.validUntilLabel} value={validUntil} onChange={(e) => setValidUntil(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+          </div>
+
+          <h2 style={{ margin: "8px 0 0", fontSize: 18 }}>{d.itemsSection}</h2>
+          {items.map((item) => (
+            <div key={item.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 6 }}>
+              <input
+                placeholder={d.descriptionLabel}
+                value={item.description}
+                onChange={(e) => updateItem(item.id, { description: e.target.value })}
+                style={{ padding: 8, borderRadius: 6 }}
+              />
+              <input
+                type="number"
+                min={0}
+                aria-label={d.quantityLabel}
+                value={item.quantity}
+                onChange={(e) => updateItem(item.id, { quantity: Number(e.target.value) })}
+                style={{ padding: 8, borderRadius: 6 }}
+              />
+              <input
+                type="number"
+                min={0}
+                step="any"
+                aria-label={d.unitPriceLabel}
+                value={item.unitPrice}
+                onChange={(e) => updateItem(item.id, { unitPrice: Number(e.target.value) })}
+                style={{ padding: 8, borderRadius: 6 }}
+              />
+              <button type="button" onClick={() => removeItem(item.id)} style={{ padding: "0 10px", borderRadius: 6 }}>
+                x
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={addItemRow} style={{ padding: 8, borderRadius: 8, cursor: "pointer" }}>
+            + {d.addItem}
+          </button>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+            <select value={discountMode} onChange={(e) => setDiscountMode(e.target.value as DiscountMode)} style={{ padding: 8, borderRadius: 6 }}>
+              <option value="none">{d.discountNone}</option>
+              <option value="percentage">{d.discountPercent}</option>
+              <option value="fixed">{d.discountFixed}</option>
+            </select>
+            <input
+              type="number"
+              min={0}
+              step="any"
+              aria-label={d.discountLabel}
+              value={discountValue}
+              onChange={(e) => setDiscountValue(Number(e.target.value))}
+              style={{ padding: 8, borderRadius: 6 }}
+            />
+            <input
+              type="number"
+              min={0}
+              step="any"
+              aria-label={d.taxRateLabel}
+              value={taxRatePercent}
+              onChange={(e) => setTaxRatePercent(Number(e.target.value))}
+              style={{ padding: 8, borderRadius: 6 }}
+            />
+          </div>
+
+          <textarea
+            placeholder={d.notesLabel}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            style={{ padding: 8, borderRadius: 6 }}
+          />
+
+          {kind === "contract" && (
+            <div style={{ display: "grid", gap: 8 }}>
+              <h2 style={{ margin: "4px 0 0", fontSize: 18 }}>{d.contractSection}</h2>
+              <input placeholder={d.serviceScopeLabel} value={serviceScope} onChange={(e) => setServiceScope(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+              <input placeholder={d.deliverablesLabel} value={deliverables} onChange={(e) => setDeliverables(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+              <input placeholder={d.paymentTermsLabel} value={paymentTerms} onChange={(e) => setPaymentTerms(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+              <textarea placeholder={d.clausesLabel} value={clauses} onChange={(e) => setClauses(e.target.value)} rows={3} style={{ padding: 8, borderRadius: 6 }} />
+            </div>
+          )}
+
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 12, display: "grid", gap: 8 }}>
+            <h3 style={{ margin: 0, fontSize: 15 }}>ScopeShield (Extra Scope)</h3>
+            <input placeholder="Change request" value={addendumTitle} onChange={(e) => setAddendumTitle(e.target.value)} style={{ padding: 8, borderRadius: 6 }} />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+              <input type="number" min={0} step="any" placeholder="Hours" value={addendumHours} onChange={(e) => setAddendumHours(Number(e.target.value))} style={{ padding: 8, borderRadius: 6 }} />
+              <input type="number" min={0} step="any" placeholder="Rate" value={addendumRate} onChange={(e) => setAddendumRate(Number(e.target.value))} style={{ padding: 8, borderRadius: 6 }} />
+              <input type="number" min={0} placeholder="Days" value={addendumDays} onChange={(e) => setAddendumDays(Number(e.target.value))} style={{ padding: 8, borderRadius: 6 }} />
+            </div>
+            <div style={{ fontSize: 13, color: "#cbd5e1" }}>
+              +{addendum.additionalAmountFormatted} | +{addendum.extraDays}d | Approval: {addendum.requiresApproval ? "Yes" : "No"}
+            </div>
+          </div>
+        </section>
+
+        <section
+          className="print-sheet"
+          style={{
+            background: "#f8fafc",
+            color: "#0f172a",
+            padding: 20,
+            borderRadius: 12,
+            whiteSpace: "pre-wrap",
+            fontFamily: "monospace",
+            fontSize: 13,
+            lineHeight: 1.5,
+          }}
+        >
+          {rendered.plainText}
+        </section>
+      </div>
+    </div>
+  );
+}
