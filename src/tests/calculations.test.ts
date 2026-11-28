@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { calculatePricing } from "../domain/calculations.ts";
 import { formatMoney } from "../domain/currencies.ts";
+import { buildDocumentSnapshot } from "../domain/document.ts";
 import { buildMilestoneSchedule, evaluateScopeChange } from "../domain/extensions.ts";
+import { buildDocumentView } from "../domain/presenter.ts";
 import { getDirection } from "../i18n/locales.ts";
 
-describe("DealForge domain calculations, extensions, and locales", () => {
+describe("DealForge domain calculations, extensions, presenter, and locales", () => {
   it("calculates percentage discount and VAT in EUR", () => {
     const summary = calculatePricing(
       {
@@ -72,6 +74,49 @@ describe("DealForge domain calculations, extensions, and locales", () => {
     assert.equal(change.additionalAmount, 200);
     assert.equal(change.extraDays, 2);
     assert.equal(change.requiresApproval, true);
+  });
+
+  it("builds document snapshot and RTL view model for Arabic", () => {
+    const docInput = {
+      locale: "ar" as const,
+      currency: "USD" as const,
+      kind: "quote" as const,
+      provider: {
+        name: "CV Boy Records Productions",
+        taxId: "TX-01",
+        address: "Praia / Chartres",
+        contact: "info@cvboyrecords.com",
+      },
+      client: {
+        name: "Client Corp",
+        taxId: "CL-02",
+        address: "Dubai",
+        contact: "client@example.com",
+      },
+      meta: {
+        number: "DF-2026-001",
+        issueDate: "2026-11-28",
+        validUntil: "2026-12-15",
+      },
+      items: [{ id: "1", description: "Automation Setup", quantity: 1, unitPrice: 500 }],
+      discount: { mode: "none" as const, value: 0 },
+      taxRatePercent: 0,
+      notes: "Net 15",
+      contract: {
+        serviceScope: "Workflow setup",
+        deliverables: "n8n + docs",
+        paymentTerms: "30/40/30",
+        clauses: "Standard terms",
+      },
+    };
+
+    const snap = buildDocumentSnapshot(docInput);
+    assert.equal(snap.formatted.total, "$500.00");
+    assert.equal(snap.milestones[0].amount, 150);
+
+    const view = buildDocumentView(docInput);
+    assert.equal(view.direction, "rtl");
+    assert.equal(view.lines[0].lineTotalFormatted, "$500.00");
   });
 
   it("returns RTL only for Arabic and LTR for all other 6 locales", () => {
