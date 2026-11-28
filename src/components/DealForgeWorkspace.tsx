@@ -20,6 +20,27 @@ const INITIAL_ITEMS: LineItem[] = [
   { id: "item-1", description: "", quantity: 1, unitPrice: 0 },
 ];
 
+const SERVICE_PRESETS: { label: string; descriptions: string[] }[] = [
+  {
+    label: "Web / Landing Page",
+    descriptions: ["Landing page responsiva", "Configuracao de formulario e SEO base"],
+  },
+  {
+    label: "Automacao / n8n",
+    descriptions: ["Fluxo de triagem e notificacoes", "Integracao com planilha e testes"],
+  },
+  {
+    label: "Producao / Design",
+    descriptions: ["Direcao visual e pecas principais", "Revisoes e entrega final"],
+  },
+];
+
+const MILESTONE_PRESETS: { id: string; label: string; percentages: number[] }[] = [
+  { id: "30-40-30", label: "30 / 40 / 30", percentages: [30, 40, 30] },
+  { id: "50-50", label: "50 / 50", percentages: [50, 50] },
+  { id: "100", label: "100%", percentages: [100] },
+];
+
 export function DealForgeWorkspace() {
   const [locale, setLocale] = useState<LocaleCode>("pt");
   const [currency, setCurrency] = useState<CurrencyCode>("EUR");
@@ -45,6 +66,8 @@ export function DealForgeWorkspace() {
   const [taxRatePercent, setTaxRatePercent] = useState<number>(0);
   const [notes, setNotes] = useState("");
 
+  const [milestonePresetId, setMilestonePresetId] = useState<string>("30-40-30");
+
   const [serviceScope, setServiceScope] = useState("");
   const [deliverables, setDeliverables] = useState("");
   const [paymentTerms, setPaymentTerms] = useState("30 / 40 / 30");
@@ -56,6 +79,7 @@ export function DealForgeWorkspace() {
   const [addendumDays, setAddendumDays] = useState<number>(0);
 
   const [copied, setCopied] = useState(false);
+  const [copiedShort, setCopiedShort] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -82,6 +106,7 @@ export function DealForgeWorkspace() {
         if (typeof saved.discountValue === "number") setDiscountValue(saved.discountValue);
         if (typeof saved.taxRatePercent === "number") setTaxRatePercent(saved.taxRatePercent);
         if (typeof saved.notes === "string") setNotes(saved.notes);
+        if (typeof saved.milestonePresetId === "string") setMilestonePresetId(saved.milestonePresetId);
         if (typeof saved.serviceScope === "string") setServiceScope(saved.serviceScope);
         if (typeof saved.deliverables === "string") setDeliverables(saved.deliverables);
         if (typeof saved.paymentTerms === "string") setPaymentTerms(saved.paymentTerms);
@@ -123,6 +148,7 @@ export function DealForgeWorkspace() {
           discountValue,
           taxRatePercent,
           notes,
+          milestonePresetId,
           serviceScope,
           deliverables,
           paymentTerms,
@@ -157,6 +183,7 @@ export function DealForgeWorkspace() {
     discountValue,
     taxRatePercent,
     notes,
+    milestonePresetId,
     serviceScope,
     deliverables,
     paymentTerms,
@@ -166,6 +193,11 @@ export function DealForgeWorkspace() {
     addendumRate,
     addendumDays,
   ]);
+
+  const activeMilestonePercentages = useMemo(() => {
+    const found = MILESTONE_PRESETS.find((p) => p.id === milestonePresetId);
+    return found ? found.percentages : [30, 40, 30];
+  }, [milestonePresetId]);
 
   const docInput = useMemo(
     () => ({
@@ -202,6 +234,7 @@ export function DealForgeWorkspace() {
         paymentTerms,
         clauses,
       },
+      milestonePercentages: activeMilestonePercentages,
     }),
     [
       locale,
@@ -227,6 +260,7 @@ export function DealForgeWorkspace() {
       deliverables,
       paymentTerms,
       clauses,
+      activeMilestonePercentages,
     ]
   );
 
@@ -247,7 +281,33 @@ export function DealForgeWorkspace() {
     [addendumTitle, addendumHours, addendumRate, addendumDays, currency]
   );
 
+  const shortMessage = useMemo(() => {
+    const baseLine = `${rendered.title} (${docNumber}) — Total: ${view.snapshot.formatted.total}`;
+    const hasAddendum = addendumTitle.trim().length > 0 || addendumHours > 0 || addendumDays > 0;
+    if (!hasAddendum) return baseLine;
+    return `${baseLine}\nAdenda (${addendumTitle || "Extra"}): +${addendum.additionalAmountFormatted} | +${addendum.extraDays}d`;
+  }, [rendered.title, docNumber, view.snapshot.formatted.total, addendumTitle, addendumHours, addendumDays, addendum]);
+
   const d = view.dictionary;
+
+  function applyServicePreset(descriptions: string[]) {
+    setItems(
+      descriptions.map((desc, index) => ({
+        id: `preset-${Date.now()}-${index}`,
+        description: desc,
+        quantity: 1,
+        unitPrice: 0,
+      }))
+    );
+  }
+
+  function handleMilestonePresetChange(nextId: string) {
+    setMilestonePresetId(nextId);
+    const preset = MILESTONE_PRESETS.find((p) => p.id === nextId);
+    if (preset) {
+      setPaymentTerms(preset.label);
+    }
+  }
 
   function addItemRow() {
     setItems((prev) => [
@@ -293,6 +353,16 @@ export function DealForgeWorkspace() {
     }
   }
 
+  async function handleCopyShortMessage() {
+    try {
+      await navigator.clipboard.writeText(shortMessage);
+      setCopiedShort(true);
+      window.setTimeout(() => setCopiedShort(false), 2000);
+    } catch {
+      setCopiedShort(false);
+    }
+  }
+
   function handleReset() {
     setProviderName("");
     setProviderTaxId("");
@@ -307,8 +377,10 @@ export function DealForgeWorkspace() {
     setDiscountValue(0);
     setTaxRatePercent(0);
     setNotes("");
+    setMilestonePresetId("30-40-30");
     setServiceScope("");
     setDeliverables("");
+    setPaymentTerms("30 / 40 / 30");
     setClauses("");
     setAddendumTitle("");
     setAddendumHours(0);
@@ -438,6 +510,19 @@ export function DealForgeWorkspace() {
           </div>
 
           <h2 style={{ margin: "8px 0 0", fontSize: 18 }}>{d.itemsSection}</h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {SERVICE_PRESETS.map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => applyServicePreset(preset.descriptions)}
+                style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12 }}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
           {items.map((item) => (
             <div key={item.id} style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr auto", gap: 6 }}>
               <input
@@ -498,6 +583,22 @@ export function DealForgeWorkspace() {
             />
           </div>
 
+          <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
+            <span style={{ fontSize: 13, color: "#cbd5e1" }}>Marcos de pagamento</span>
+            <select
+              aria-label="Marcos de pagamento"
+              value={milestonePresetId}
+              onChange={(e) => handleMilestonePresetChange(e.target.value)}
+              style={{ padding: 8, borderRadius: 6 }}
+            >
+              {MILESTONE_PRESETS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <textarea
             placeholder={d.notesLabel}
             value={notes}
@@ -527,6 +628,32 @@ export function DealForgeWorkspace() {
             <div style={{ fontSize: 13, color: "#cbd5e1" }}>
               +{addendum.additionalAmountFormatted} | +{addendum.extraDays}d | Approval: {addendum.requiresApproval ? "Yes" : "No"}
             </div>
+          </div>
+
+          <div style={{ borderTop: "1px solid #334155", paddingTop: 12, display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0, fontSize: 15 }}>Resumo WhatsApp / E-mail</h3>
+              <button
+                type="button"
+                onClick={handleCopyShortMessage}
+                style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, fontWeight: 600 }}
+              >
+                {copiedShort ? "Resumo Copiado" : "Copiar Resumo"}
+              </button>
+            </div>
+            <pre
+              style={{
+                margin: 0,
+                padding: 10,
+                borderRadius: 8,
+                background: "#0f172a",
+                color: "#e2e8f0",
+                whiteSpace: "pre-wrap",
+                fontSize: 12,
+              }}
+            >
+              {shortMessage}
+            </pre>
           </div>
         </section>
 
