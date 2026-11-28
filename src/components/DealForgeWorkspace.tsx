@@ -36,6 +36,215 @@ interface SavedRecord {
   acceptanceRef: string;
 }
 
+interface UiChromeLabels {
+  suiteBadge: string;
+  convertToContract: string;
+  saveHistory: string;
+  copyText: string;
+  copied: string;
+  statusPrefix: string;
+  statusMap: Record<DealStatus, string>;
+  rateCardTitle: string;
+  quickValidity: string;
+  milestonesLabel: string;
+  milestoneWord: string;
+  acceptedByPlaceholder: string;
+  acceptanceRefPlaceholder: string;
+  acceptanceSheetLabel: string;
+  scopeShieldTitle: string;
+  changeRequestPlaceholder: string;
+  hoursPlaceholder: string;
+  ratePlaceholder: string;
+  daysPlaceholder: string;
+  approvalLabel: string;
+  yesLabel: string;
+  noLabel: string;
+  shortSummaryTitle: string;
+  copySummary: string;
+  copiedSummary: string;
+  addendumPrefix: string;
+  webhookTitle: string;
+  copyJson: string;
+  copiedJson: string;
+  sendWebhook: string;
+  webhookUrlPlaceholder: string;
+  webhookNoUrl: string;
+  webhookSent: string;
+  webhookFailed: string;
+  webhookNetworkError: string;
+  historyTitle: string;
+  historyEmpty: string;
+  openRecord: string;
+  deleteRecord: string;
+  refLabel: string;
+  issueLabel: string;
+  validUntilLabel: string;
+  totalLabel: string;
+}
+
+const PT_CHROME: UiChromeLabels = {
+  suiteBadge: "Suite B2B · Multimoeda · 7 Idiomas",
+  convertToContract: "Converter em Contrato",
+  saveHistory: "Guardar Histórico",
+  copyText: "Copiar Texto",
+  copied: "Copiado",
+  statusPrefix: "Estado",
+  statusMap: {
+    draft: "Rascunho",
+    sent: "Enviado",
+    approved: "Aprovado",
+    invoiced: "Faturado",
+  },
+  rateCardTitle: "Catálogo Comercial (Pacotes Prontos)",
+  quickValidity: "Validade rápida:",
+  milestonesLabel: "Marcos de pagamento",
+  milestoneWord: "Marco",
+  acceptedByPlaceholder: "Aprovado por (nome / cargo)",
+  acceptanceRefPlaceholder: "Ref. aceite / data",
+  acceptanceSheetLabel: "Aceite / Confirmação",
+  scopeShieldTitle: "ScopeShield (Pedido Extra)",
+  changeRequestPlaceholder: "Descrição do pedido extra",
+  hoursPlaceholder: "Horas",
+  ratePlaceholder: "Valor/hora",
+  daysPlaceholder: "Dias",
+  approvalLabel: "Aprovação",
+  yesLabel: "Sim",
+  noLabel: "Não",
+  shortSummaryTitle: "Resumo WhatsApp / E-mail",
+  copySummary: "Copiar Resumo",
+  copiedSummary: "Resumo Copiado",
+  addendumPrefix: "Adenda",
+  webhookTitle: "Payload JSON (n8n / Webhook)",
+  copyJson: "Copiar JSON",
+  copiedJson: "JSON Copiado",
+  sendWebhook: "Enviar Webhook",
+  webhookUrlPlaceholder: "URL opcional de webhook (ex.: https://...)",
+  webhookNoUrl: "Sem URL definido — usa Copiar JSON ou cola um webhook.",
+  webhookSent: "Enviado",
+  webhookFailed: "Falhou",
+  webhookNetworkError: "Erro de rede ou CORS no destino.",
+  historyTitle: "Histórico Local",
+  historyEmpty: "Sem registos guardados ainda.",
+  openRecord: "Abrir",
+  deleteRecord: "Apagar",
+  refLabel: "Ref.",
+  issueLabel: "Emissão",
+  validUntilLabel: "Validade",
+  totalLabel: "Total",
+};
+
+const FR_CHROME: UiChromeLabels = {
+  suiteBadge: "Suite B2B · Multi-devises · 7 Langues",
+  convertToContract: "Convertir en Contrat",
+  saveHistory: "Enregistrer Historique",
+  copyText: "Copier le Texte",
+  copied: "Copié",
+  statusPrefix: "Statut",
+  statusMap: {
+    draft: "Brouillon",
+    sent: "Envoyé",
+    approved: "Approuvé",
+    invoiced: "Facturé",
+  },
+  rateCardTitle: "Catalogue Commercial (Offres Prêtes)",
+  quickValidity: "Validité rapide :",
+  milestonesLabel: "Échéances de paiement",
+  milestoneWord: "Échéance",
+  acceptedByPlaceholder: "Approuvé par (nom / fonction)",
+  acceptanceRefPlaceholder: "Réf. accord / date",
+  acceptanceSheetLabel: "Accord / Confirmation",
+  scopeShieldTitle: "ScopeShield (Demande Supplémentaire)",
+  changeRequestPlaceholder: "Description de la demande supplémentaire",
+  hoursPlaceholder: "Heures",
+  ratePlaceholder: "Taux/heure",
+  daysPlaceholder: "Jours",
+  approvalLabel: "Validation",
+  yesLabel: "Oui",
+  noLabel: "Non",
+  shortSummaryTitle: "Résumé WhatsApp / E-mail",
+  copySummary: "Copier Résumé",
+  copiedSummary: "Résumé Copié",
+  addendumPrefix: "Avenant",
+  webhookTitle: "Payload JSON (n8n / Webhook)",
+  copyJson: "Copier JSON",
+  copiedJson: "JSON Copié",
+  sendWebhook: "Envoyer Webhook",
+  webhookUrlPlaceholder: "URL optionnelle de webhook (ex. : https://...)",
+  webhookNoUrl: "Aucune URL définie — utilisez Copier JSON ou collez un webhook.",
+  webhookSent: "Envoyé",
+  webhookFailed: "Échec",
+  webhookNetworkError: "Erreur réseau ou CORS sur la cible.",
+  historyTitle: "Historique Local",
+  historyEmpty: "Aucun document enregistré pour le moment.",
+  openRecord: "Ouvrir",
+  deleteRecord: "Supprimer",
+  refLabel: "Réf.",
+  issueLabel: "Émission",
+  validUntilLabel: "Validité",
+  totalLabel: "Total",
+};
+
+const EN_CHROME: UiChromeLabels = {
+  suiteBadge: "B2B Suite · Multi-Currency · 7 Languages",
+  convertToContract: "Convert to Contract",
+  saveHistory: "Save to History",
+  copyText: "Copy Text",
+  copied: "Copied",
+  statusPrefix: "Status",
+  statusMap: {
+    draft: "Draft",
+    sent: "Sent",
+    approved: "Approved",
+    invoiced: "Invoiced",
+  },
+  rateCardTitle: "RateCard (Ready Packages)",
+  quickValidity: "Quick validity:",
+  milestonesLabel: "Payment milestones",
+  milestoneWord: "Milestone",
+  acceptedByPlaceholder: "Approved by (name / role)",
+  acceptanceRefPlaceholder: "Approval ref. / date",
+  acceptanceSheetLabel: "Approval / Confirmation",
+  scopeShieldTitle: "ScopeShield (Extra Scope)",
+  changeRequestPlaceholder: "Extra scope description",
+  hoursPlaceholder: "Hours",
+  ratePlaceholder: "Rate/hr",
+  daysPlaceholder: "Days",
+  approvalLabel: "Approval",
+  yesLabel: "Yes",
+  noLabel: "No",
+  shortSummaryTitle: "WhatsApp / Email Summary",
+  copySummary: "Copy Summary",
+  copiedSummary: "Summary Copied",
+  addendumPrefix: "Addendum",
+  webhookTitle: "JSON Payload (n8n / Webhook)",
+  copyJson: "Copy JSON",
+  copiedJson: "JSON Copied",
+  sendWebhook: "Send Webhook",
+  webhookUrlPlaceholder: "Optional webhook URL (e.g. https://...)",
+  webhookNoUrl: "No URL set — use Copy JSON or paste a webhook URL.",
+  webhookSent: "Sent",
+  webhookFailed: "Failed",
+  webhookNetworkError: "Network or CORS error on target.",
+  historyTitle: "Local History",
+  historyEmpty: "No saved records yet.",
+  openRecord: "Open",
+  deleteRecord: "Delete",
+  refLabel: "Ref.",
+  issueLabel: "Issued",
+  validUntilLabel: "Valid until",
+  totalLabel: "Total",
+};
+
+const CHROME_BY_LOCALE: Record<LocaleCode, UiChromeLabels> = {
+  pt: PT_CHROME,
+  kea: PT_CHROME,
+  fr: FR_CHROME,
+  en: EN_CHROME,
+  es: EN_CHROME,
+  ar: EN_CHROME,
+  zh: EN_CHROME,
+};
+
 const INITIAL_ITEMS: LineItem[] = [
   { id: "item-1", description: "", quantity: 1, unitPrice: 0 },
 ];
@@ -45,19 +254,6 @@ const MILESTONE_PRESETS: { id: string; label: string; percentages: number[] }[] 
   { id: "50-50", label: "50 / 50", percentages: [50, 50] },
   { id: "100", label: "100%", percentages: [100] },
 ];
-
-const STATUS_LABELS: Record<DealStatus, string> = {
-  draft: "Rascunho",
-  sent: "Enviado",
-  approved: "Aprovado",
-  invoiced: "Faturado",
-};
-
-function formatMilestonePtLabel(rawLabel: string, index: number): string {
-  const cleaned = rawLabel.replace(/^Milestone\s*\d*/i, "").trim();
-  const base = `Marco ${index + 1}`;
-  return cleaned ? `${base} ${cleaned}` : base;
-}
 
 const inputStyle: React.CSSProperties = {
   padding: "9px 11px",
@@ -345,6 +541,9 @@ export function DealForgeWorkspace() {
 
   const view = useMemo(() => buildDocumentView(docInput), [docInput]);
   const rendered = useMemo(() => renderDocumentText(docInput), [docInput]);
+  const ui = CHROME_BY_LOCALE[locale] ?? PT_CHROME;
+  const isRtl = view.direction === "rtl";
+
   const addendum = useMemo(
     () =>
       formatScopeAddendum(
@@ -366,14 +565,20 @@ export function DealForgeWorkspace() {
   );
 
   const shortMessage = useMemo(() => {
-    const statusLabel = STATUS_LABELS[dealStatus];
-    const baseLine = `${rendered.title} (${docNumber}) [${statusLabel}] — Total: ${view.snapshot.formatted.total}`;
+    const statusLabel = ui.statusMap[dealStatus];
+    const baseLine = `${rendered.title} (${docNumber}) [${statusLabel}] — ${ui.totalLabel}: ${view.snapshot.formatted.total}`;
     const hasAddendum = addendumTitle.trim().length > 0 || addendumHours > 0 || addendumDays > 0;
     if (!hasAddendum) return baseLine;
-    return `${baseLine}\nAdenda (${addendumTitle || "Pedido extra"}): +${addendum.additionalAmountFormatted} | +${addendum.extraDays}d`;
-  }, [rendered.title, docNumber, dealStatus, view.snapshot.formatted.total, addendumTitle, addendumHours, addendumDays, addendum]);
+    return `${baseLine}\n${ui.addendumPrefix} (${addendumTitle || ui.changeRequestPlaceholder}): +${addendum.additionalAmountFormatted} | +${addendum.extraDays}d`;
+  }, [rendered.title, docNumber, dealStatus, ui, view.snapshot.formatted.total, addendumTitle, addendumHours, addendumDays, addendum]);
 
   const d = view.dictionary;
+
+  function formatMilestoneLocalized(rawLabel: string, index: number): string {
+    const cleaned = rawLabel.replace(/^Milestone\s*\d*/i, "").trim();
+    const base = `${ui.milestoneWord} ${index + 1}`;
+    return cleaned ? `${base} ${cleaned}` : base;
+  }
 
   function handleAutoValidity(days: number) {
     setValidDays(days);
@@ -518,7 +723,7 @@ export function DealForgeWorkspace() {
   async function handleSendWebhook() {
     const target = webhookUrl.trim();
     if (!target) {
-      setWebhookFeedback("Sem URL definido — usa Copiar JSON ou cola um webhook.");
+      setWebhookFeedback(ui.webhookNoUrl);
       return;
     }
     try {
@@ -527,9 +732,9 @@ export function DealForgeWorkspace() {
         headers: { "Content-Type": "application/json" },
         body: payloadJson,
       });
-      setWebhookFeedback(res.ok ? `Enviado (${res.status})` : `Falhou (${res.status})`);
+      setWebhookFeedback(res.ok ? `${ui.webhookSent} (${res.status})` : `${ui.webhookFailed} (${res.status})`);
     } catch {
-      setWebhookFeedback("Erro de rede ou CORS no destino.");
+      setWebhookFeedback(ui.webhookNetworkError);
     }
   }
 
@@ -585,7 +790,7 @@ export function DealForgeWorkspace() {
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <div>
             <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 1, color: "#60a5fa", fontWeight: 700 }}>
-              Suite B2B · Multimoeda · 7 Idiomas
+              {ui.suiteBadge}
             </div>
             <h1 style={{ margin: "4px 0 0", fontSize: 26, color: "#f8fafc" }}>{d.appTitle}</h1>
             <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: 14 }}>{d.appSubtitle}</p>
@@ -594,14 +799,14 @@ export function DealForgeWorkspace() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             {kind === "quote" && (
               <button type="button" onClick={handleConvertToContract} style={darkButtonStyle}>
-                Converter em Contrato
+                {ui.convertToContract}
               </button>
             )}
             <button type="button" onClick={handleSaveToArchive} style={darkButtonStyle}>
-              Guardar Histórico
+              {ui.saveHistory}
             </button>
             <button type="button" onClick={handleCopyText} style={darkButtonStyle}>
-              {copied ? "Copiado" : "Copiar Texto"}
+              {copied ? ui.copied : ui.copyText}
             </button>
             <button type="button" onClick={() => window.print()} style={primaryButtonStyle}>
               {d.exportPdf}
@@ -656,15 +861,15 @@ export function DealForgeWorkspace() {
           </select>
 
           <select
-            aria-label="Estado comercial"
+            aria-label={ui.statusPrefix}
             value={dealStatus}
             onChange={(e) => setDealStatus(e.target.value as DealStatus)}
             style={inputStyle}
           >
-            <option value="draft">Estado: Rascunho</option>
-            <option value="sent">Estado: Enviado</option>
-            <option value="approved">Estado: Aprovado</option>
-            <option value="invoiced">Estado: Faturado</option>
+            <option value="draft">{ui.statusPrefix}: {ui.statusMap.draft}</option>
+            <option value="sent">{ui.statusPrefix}: {ui.statusMap.sent}</option>
+            <option value="approved">{ui.statusPrefix}: {ui.statusMap.approved}</option>
+            <option value="invoiced">{ui.statusPrefix}: {ui.statusMap.invoiced}</option>
           </select>
         </div>
       </header>
@@ -682,7 +887,7 @@ export function DealForgeWorkspace() {
           }}
         >
           <div style={{ display: "grid", gap: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 16, color: "#f8fafc" }}>Catálogo Comercial (Pacotes Prontos)</h2>
+            <h2 style={{ margin: 0, fontSize: 16, color: "#f8fafc" }}>{ui.rateCardTitle}</h2>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {RATE_CARD_PACKAGES.map((pkg) => (
                 <button
@@ -722,7 +927,7 @@ export function DealForgeWorkspace() {
             </div>
 
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <span style={{ fontSize: 12, color: "#cbd5e1" }}>Validade rápida:</span>
+              <span style={{ fontSize: 12, color: "#cbd5e1" }}>{ui.quickValidity}</span>
               {[7, 14, 30].map((days) => (
                 <button
                   key={days}
@@ -805,9 +1010,9 @@ export function DealForgeWorkspace() {
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 160px", gap: 8, alignItems: "center" }}>
-              <span style={{ fontSize: 13, color: "#cbd5e1" }}>Marcos de pagamento</span>
+              <span style={{ fontSize: 13, color: "#cbd5e1" }}>{ui.milestonesLabel}</span>
               <select
-                aria-label="Marcos de pagamento"
+                aria-label={ui.milestonesLabel}
                 value={milestonePresetId}
                 onChange={(e) => {
                   setMilestonePresetId(e.target.value);
@@ -834,13 +1039,13 @@ export function DealForgeWorkspace() {
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <input
-                placeholder="Aprovado por (nome / cargo)"
+                placeholder={ui.acceptedByPlaceholder}
                 value={acceptedBy}
                 onChange={(e) => setAcceptedBy(e.target.value)}
                 style={inputStyle}
               />
               <input
-                placeholder="Ref. aceite / data"
+                placeholder={ui.acceptanceRefPlaceholder}
                 value={acceptanceRef}
                 onChange={(e) => setAcceptanceRef(e.target.value)}
                 style={inputStyle}
@@ -859,23 +1064,23 @@ export function DealForgeWorkspace() {
           )}
 
           <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>ScopeShield (Pedido Extra)</h3>
-            <input placeholder="Descrição do pedido extra" value={addendumTitle} onChange={(e) => setAddendumTitle(e.target.value)} style={inputStyle} />
+            <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>{ui.scopeShieldTitle}</h3>
+            <input placeholder={ui.changeRequestPlaceholder} value={addendumTitle} onChange={(e) => setAddendumTitle(e.target.value)} style={inputStyle} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
-              <input type="number" min={0} step="any" placeholder="Horas" value={addendumHours} onChange={(e) => setAddendumHours(Number(e.target.value))} style={inputStyle} />
-              <input type="number" min={0} step="any" placeholder="Valor/hora" value={addendumRate} onChange={(e) => setAddendumRate(Number(e.target.value))} style={inputStyle} />
-              <input type="number" min={0} placeholder="Dias" value={addendumDays} onChange={(e) => setAddendumDays(Number(e.target.value))} style={inputStyle} />
+              <input type="number" min={0} step="any" placeholder={ui.hoursPlaceholder} value={addendumHours} onChange={(e) => setAddendumHours(Number(e.target.value))} style={inputStyle} />
+              <input type="number" min={0} step="any" placeholder={ui.ratePlaceholder} value={addendumRate} onChange={(e) => setAddendumRate(Number(e.target.value))} style={inputStyle} />
+              <input type="number" min={0} placeholder={ui.daysPlaceholder} value={addendumDays} onChange={(e) => setAddendumDays(Number(e.target.value))} style={inputStyle} />
             </div>
             <div style={{ fontSize: 13, color: "#cbd5e1" }}>
-              +{addendum.additionalAmountFormatted} | +{addendum.extraDays}d | Aprovação: {addendum.requiresApproval ? "Sim" : "Não"}
+              +{addendum.additionalAmountFormatted} | +{addendum.extraDays}d | {ui.approvalLabel}: {addendum.requiresApproval ? ui.yesLabel : ui.noLabel}
             </div>
           </div>
 
           <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-              <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>Resumo WhatsApp / E-mail</h3>
+              <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>{ui.shortSummaryTitle}</h3>
               <button type="button" onClick={handleCopyShortMessage} style={{ ...darkButtonStyle, padding: "6px 10px", fontSize: 12 }}>
-                {copiedShort ? "Resumo Copiado" : "Copiar Resumo"}
+                {copiedShort ? ui.copiedSummary : ui.copySummary}
               </button>
             </div>
             <pre
@@ -896,18 +1101,18 @@ export function DealForgeWorkspace() {
 
           <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>Payload JSON (n8n / Webhook)</h3>
+              <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>{ui.webhookTitle}</h3>
               <div style={{ display: "flex", gap: 6 }}>
                 <button type="button" onClick={handleCopyJson} style={{ ...darkButtonStyle, padding: "6px 10px", fontSize: 12 }}>
-                  {copiedJson ? "JSON Copiado" : "Copiar JSON"}
+                  {copiedJson ? ui.copiedJson : ui.copyJson}
                 </button>
                 <button type="button" onClick={handleSendWebhook} style={{ ...darkButtonStyle, padding: "6px 10px", fontSize: 12 }}>
-                  Enviar Webhook
+                  {ui.sendWebhook}
                 </button>
               </div>
             </div>
             <input
-              placeholder="URL opcional de webhook (ex.: https://...)"
+              placeholder={ui.webhookUrlPlaceholder}
               value={webhookUrl}
               onChange={(e) => setWebhookUrl(e.target.value)}
               style={inputStyle}
@@ -916,9 +1121,9 @@ export function DealForgeWorkspace() {
           </div>
 
           <div style={{ borderTop: "1px solid #334155", paddingTop: 14, display: "grid", gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>Histórico Local ({archive.length})</h3>
+            <h3 style={{ margin: 0, fontSize: 15, color: "#f8fafc" }}>{ui.historyTitle} ({archive.length})</h3>
             {archive.length === 0 ? (
-              <div style={{ fontSize: 12, color: "#94a3b8" }}>Sem registos guardados ainda.</div>
+              <div style={{ fontSize: 12, color: "#94a3b8" }}>{ui.historyEmpty}</div>
             ) : (
               archive.map((rec) => (
                 <div
@@ -936,14 +1141,14 @@ export function DealForgeWorkspace() {
                   }}
                 >
                   <span>
-                    <strong>{rec.number}</strong> · {rec.kind.toUpperCase()} · {STATUS_LABELS[rec.status]} ({rec.updatedAt})
+                    <strong>{rec.number}</strong> · {rec.kind.toUpperCase()} · {ui.statusMap[rec.status]} ({rec.updatedAt})
                   </span>
                   <div style={{ display: "flex", gap: 6 }}>
                     <button type="button" onClick={() => handleLoadRecord(rec)} style={{ ...darkButtonStyle, padding: "4px 10px", fontSize: 12 }}>
-                      Abrir
+                      {ui.openRecord}
                     </button>
                     <button type="button" onClick={() => handleDeleteRecord(rec.number)} style={{ ...darkButtonStyle, padding: "4px 10px", fontSize: 12 }}>
-                      Apagar
+                      {ui.deleteRecord}
                     </button>
                   </div>
                 </div>
@@ -968,6 +1173,7 @@ export function DealForgeWorkspace() {
           <div
             style={{
               display: "flex",
+              flexDirection: isRtl ? "row-reverse" : "row",
               justifyContent: "space-between",
               alignItems: "flex-start",
               gap: 12,
@@ -975,19 +1181,19 @@ export function DealForgeWorkspace() {
               borderBottom: "2px solid #0f172a",
             }}
           >
-            <div>
+            <div style={{ textAlign: isRtl ? "right" : "left" }}>
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", color: "#475569" }}>
                 {rendered.title}
               </div>
               <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>
-                Ref.: {docNumber || "—"}
+                {ui.refLabel} {docNumber || "—"}
               </div>
             </div>
 
-            <div style={{ textAlign: "right", fontSize: 12, color: "#334155" }}>
-              <div><strong>Estado:</strong> {STATUS_LABELS[dealStatus]}</div>
-              <div><strong>Emissão:</strong> {issueDate || "—"}</div>
-              <div><strong>Validade:</strong> {validUntil || "—"}</div>
+            <div style={{ textAlign: isRtl ? "left" : "right", fontSize: 12, color: "#334155" }}>
+              <div><strong>{ui.statusPrefix}:</strong> {ui.statusMap[dealStatus]}</div>
+              <div><strong>{ui.issueLabel}:</strong> {issueDate || "—"}</div>
+              <div><strong>{ui.validUntilLabel}:</strong> {validUntil || "—"}</div>
             </div>
           </div>
 
@@ -1008,20 +1214,19 @@ export function DealForgeWorkspace() {
             <div
               style={{
                 borderTop: "1px solid #cbd5e1",
-                paddingTop: 12,
                 fontSize: 13,
                 background: "#f8fafc",
                 padding: 12,
                 borderRadius: 8,
               }}
             >
-              <strong>Aceite / Confirmação:</strong> {acceptedBy || "—"} {acceptanceRef ? `(${acceptanceRef})` : ""}
+              <strong>{ui.acceptanceSheetLabel}:</strong> {acceptedBy || "—"} {acceptanceRef ? `(${acceptanceRef})` : ""}
             </div>
           )}
 
           <div style={{ borderTop: "1px solid #cbd5e1", paddingTop: 14 }}>
             <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 10 }}>
-              Marcos ({d.paymentTermsLabel}) — Total: {view.snapshot.formatted.total}
+              {ui.milestonesLabel} ({d.paymentTermsLabel}) — {ui.totalLabel}: {view.snapshot.formatted.total}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
               {view.snapshot.milestones.map((m, idx) => (
@@ -1036,7 +1241,7 @@ export function DealForgeWorkspace() {
                   }}
                 >
                   <div style={{ color: "#475569" }}>
-                    {formatMilestonePtLabel(m.label, idx)} ({m.percentage}%)
+                    {formatMilestoneLocalized(m.label, idx)} ({m.percentage}%)
                   </div>
                   <strong style={{ fontSize: 14, color: "#0f172a" }}>
                     {formatMoney(m.amount, currency)}
